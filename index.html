@@ -21,16 +21,18 @@ button:disabled{opacity:.5}:focus-visible{outline:2px solid var(--ac);outline-of
 .i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 /* The scene: night sky, light behind the summit, three ridges. */
-#scene{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#0b0419 0,#1a0a3c 46%,#34146f 78%,#4a1d92 100%)}
+#scene{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#080313 0,#13072e 46%,#270f56 78%,#381573 100%)}
 #scene i{position:absolute;border-radius:50%;pointer-events:none}
 #scene .a{width:130vmax;height:130vmax;left:50%;top:52%;margin:-65vmax;background:radial-gradient(closest-side,#9a4dff66,#7a2ff02e 38%,#7a2ff000 72%);animation:breathe 9s ease-in-out infinite alternate}
 #scene .b{width:90vmax;height:90vmax;left:-45vmax;top:-30vmax;background:radial-gradient(closest-side,#d04bd942,#d04bd900);animation:drift 17s ease-in-out infinite alternate}
 @keyframes breathe{from{transform:scale(.9);opacity:.75}to{transform:scale(1.08)}}@keyframes drift{to{transform:translate(46vmax,16vmax)}}
 #photos{position:absolute;inset:0;opacity:0;transition:opacity 1.6s}#photos.on{opacity:1}#photos img{position:absolute;left:0;width:100%;top:var(--t);opacity:0;-webkit-mask:linear-gradient(#0000,#000 22%,#000 62%,#0000);mask:linear-gradient(#0000,#000 22%,#000 62%,#0000);animation:show 27s linear infinite;will-change:opacity,transform}
-@keyframes show{0%{opacity:0;transform:scale(1.02) translateX(-1.5%)}7%,31%{opacity:.92}39%{opacity:0;transform:scale(1.12) translateX(1.5%)}to{opacity:0}}
+@keyframes show{0%{opacity:0;transform:scale(1.02) translateX(-1.5%)}7%,31%{opacity:.46}39%{opacity:0;transform:scale(1.12) translateX(1.5%)}to{opacity:0}}
 #scene svg{position:absolute;left:50%;bottom:0;width:max(100%,560px);height:46%;transform:translateX(-50%);overflow:visible}
 #scene g{transform:translate(calc(var(--x,0)*var(--d)*1px),0);transition:transform .5s cubic-bezier(.2,.8,.3,1)}
 #scene .r{animation:ridge 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes ridge{from{transform:translateY(90px);opacity:0}}
+.glow path{fill:none;stroke-linejoin:round;stroke-linecap:round}.glow .ln0{stroke:#d9b8ff;stroke-width:1.2;opacity:.22}.glow .run{stroke-dasharray:var(--l) 200;stroke-dashoffset:var(--l);animation:trail 11s 1.6s cubic-bezier(.45,.1,.55,.9) infinite}
+@keyframes trail{0%{stroke-dashoffset:var(--l);opacity:0}8%{opacity:var(--o)}62%{opacity:var(--o)}72%,to{stroke-dashoffset:-100;opacity:0}}
 .star{fill:#fff;animation:tw 4s ease-in-out infinite alternate}@keyframes tw{to{opacity:.15}}
 .glass{background:linear-gradient(155deg,#ffffff2e,#ffffff0f 45%,#ffffff17);border:1px solid var(--ln);box-shadow:var(--hi),0 18px 50px #07021566;-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
 #main{position:fixed;inset:0;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
@@ -111,18 +113,19 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 .sp{position:fixed;left:50%;bottom:38%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 14px 3px #c890ff;pointer-events:none;z-index:8;animation:sp 1.5s cubic-bezier(.15,.7,.3,1) forwards}@keyframes sp{to{transform:translate(var(--sx),var(--sy)) scale(.2);opacity:0}}
 @media(max-height:700px){.pc{min-height:200px;padding:18px}.vow{font-size:26px;line-height:34px;padding:12px 0}.head{padding-top:8px}h1{font-size:32px;line-height:36px}#climb{height:32px}#scroll{padding-top:12px}.st0 .t{font-size:46px;line-height:47px;padding:20px 4px}}
 @media(min-width:561px){#photos{left:50%;width:560px;margin-left:-280px}}
-@media(prefers-reduced-motion:reduce){#photos img:first-child{opacity:.7}*,:before,:after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#photos img:first-child{opacity:.42}*,:before,:after{animation:none!important;transition:none!important}}
+.gl{display:block;font-weight:600;font-size:15px;margin-top:12px}.gl input{margin-top:6px}
 </style></head><body>
 <div id="scene" aria-hidden="true"><i class="a"></i><i class="b"></i><div id="photos"></div><svg viewBox="0 0 560 400" preserveAspectRatio="none"><defs>
 <linearGradient id="r1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8a4be0"/><stop offset=".6" stop-color="#4d2196"/></linearGradient><linearGradient id="r2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5a27ad"/><stop offset=".7" stop-color="#2c1060"/></linearGradient><linearGradient id="r3" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2f1266"/><stop offset="1" stop-color="#12072b"/></linearGradient></defs>
-<g style="--d:.05"><path class="r" fill="url(#r1)" opacity=".55" d="M-60 400V250L60 170 112 200 218 70 236 84 300 0 360 78 384 70 470 190 520 160 620 250V400Z"/></g>
+<g style="--d:.05"><path class="r" fill="url(#r1)" opacity=".55" d="M-60 400V250L60 170 112 200 218 70 236 84 300 0 360 78 384 70 470 190 520 160 620 250V400Z"/><g class="glow"><path class="ln0" d="M-60 250L60 170 112 200 218 70 236 84 300 0 360 78 384 70 470 190 520 160 620 250"/><path class="run" pathLength="100" style="--l:13;--o:0.16" stroke="#b779ff" stroke-width="9" d="M-60 250L60 170 112 200 218 70 236 84 300 0 360 78 384 70 470 190 520 160 620 250"/><path class="run" pathLength="100" style="--l:12;--o:0.32" stroke="#d3a6ff" stroke-width="4.5" d="M-60 250L60 170 112 200 218 70 236 84 300 0 360 78 384 70 470 190 520 160 620 250"/><path class="run" pathLength="100" style="--l:10;--o:0.9" stroke="#fff" stroke-width="1.8" d="M-60 250L60 170 112 200 218 70 236 84 300 0 360 78 384 70 470 190 520 160 620 250"/></g></g>
 <g style="--d:.1"><path class="r" style="animation-delay:.12s" fill="url(#r2)" opacity=".8" d="M-60 400V290L40 230 90 262 176 150 192 166 250 226 330 120 350 140 440 262 500 226 620 310V400Z"/></g>
 <g style="--d:.18"><path class="r" style="animation-delay:.24s" fill="url(#r3)" d="M-60 400V330L20 290 120 356 210 262 226 276 320 350 420 250 438 268 520 340 620 300V400Z"/></g></svg>
 <svg style="top:0;bottom:auto;height:50%" viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice"><circle class="star" cx="34" cy="60" r="1.1" style="animation-delay:-0s"/><circle class="star" cx="88" cy="132" r="0.8" style="animation-delay:-1s"/><circle class="star" cx="262" cy="30" r="1.2" style="animation-delay:-0.6s"/><circle class="star" cx="362" cy="150" r="1.1" style="animation-delay:-2.9s"/><circle class="star" cx="60" cy="214" r="0.8" style="animation-delay:-3.6s"/><circle class="star" cx="182" cy="196" r="0.9" style="animation-delay:-0.9s"/><circle class="star" cx="300" cy="206" r="0.7" style="animation-delay:-2.1s"/><circle class="star" cx="118" cy="284" r="0.7" style="animation-delay:-1.4s"/><circle class="star" cx="344" cy="272" r="0.8" style="animation-delay:-3.3s"/></svg></div>
 <div id="start"><div class="st0"><div class="w">The Pledge</div><div class="t"><span>Align.</span><span>Execute.</span><span>Dominate.</span></div>
 <div id="load" class="glass" role="status">Opening the register<div class="dots"></div></div>
 <div id="who" class="glass" hidden><h2>Who is calling?</h2><div class="who" id="callers"></div>
-<label for="other" style="display:block">Someone else</label><div class="oth"><input id="other" maxlength="40" placeholder="Type your name" autocomplete="name"><button id="otherGo">Go</button></div><button class="ln" id="signOut">Sign out</button><button class="ln" id="setCom">Community link</button></div>
+<label for="other" style="display:block">Someone else</label><div class="oth"><input id="other" maxlength="40" placeholder="Type your name" autocomplete="name"><button id="otherGo">Go</button></div><button class="ln" id="signOut">Sign out</button><button class="ln" id="setCom">WhatsApp group links</button></div>
 <form id="mail" class="glass" hidden><h2>Sign in</h2><p>Use the email address that can edit the Pledgers Register. We will send it a code.</p><label for="em" style="display:block">Email</label><input class="f" id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="120"><button class="go" id="emGo">Send my code</button><p class="no" id="emErr" role="alert" hidden></p></form>
 <form id="code" class="glass" hidden><h2>Enter your code</h2><p id="codeTo"></p><label for="cd" style="display:block">6-digit code</label><input class="f code" id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="7"><button class="go" id="cdGo">Sign in</button><p class="no" id="cdErr" role="alert" hidden></p><button type="button" class="ln" id="again2">Send a new code</button><button type="button" class="ln" id="back">Change email</button></form></div></div>
 <div id="main" hidden>
@@ -149,4 +152,4 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 <symbol id="next" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
 <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
 </defs></svg>
-<script src="config.js?v=3"></script><script src="app.js?v=3"></script></body></html>
+<script src="config.js?v=4"></script><script src="app.js?v=4"></script></body></html>
