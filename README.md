@@ -3,6 +3,7 @@
 Phone page for following up pledgers of The Pledge. Published by GitHub Pages from `main`.
 
 - `index.html`, `app.js`: the page
+- `fx.js`: sounds and fireworks
 - `config.js`: address of the background script (not a key)
 - `manifest.webmanifest`, icons: Home Screen app
 

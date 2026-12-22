@@ -42,7 +42,6 @@ drawCard(p,n,Q.length);drawList(L)}
 // The lit part of the ridge is the share of this list that has been contacted.
 var at=null,raf;function climb(a,b){var p=$('climb').querySelector('.lit'),to=b?a/b:0,len=p.getTotalLength(),from=at===null?0:at,t0=performance.now();at=to;p.style.strokeDashoffset=100-to*100;$('climb').setAttribute('aria-label',a+' of '+b+' on this list contacted');
 cancelAnimationFrame(raf);(function step(t){var k=Math.min(1,Math.max(0,(t-t0)/900)),q=p.getPointAtLength(len*(from+(to-from)*(1-Math.pow(1-k,3))));$('climb').querySelectorAll('circle').forEach(function(c){c.setAttribute('cx',q.x);c.setAttribute('cy',q.y)});if(k<1)raf=requestAnimationFrame(step)})(t0)}
-function burst(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(var i=0;i<26;i++){var s=document.createElement('i'),r=(i/25-.5)*2.6;s.className='sp';s.style.setProperty('--sx',Math.sin(r)*(90+Math.random()*130)+'px');s.style.setProperty('--sy',-Math.cos(r)*(160+Math.random()*260)+'px');s.style.animationDelay=Math.random()*.15+'s';document.body.appendChild(s);setTimeout(s.remove.bind(s),1800)}}
 function drawCard(p,n,q){
 var was=cur;cur=p?id(p):null;
 if(!p){$('card').innerHTML='<div class="none"><svg class="art" viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="75" r="72" fill="#ffffff14"/><rect x="50" y="40" width="106" height="78" rx="14" fill="#ffffff1f"/><rect x="42" y="32" width="106" height="78" rx="14" fill="#ffffff33"/><rect x="34" y="24" width="106" height="78" rx="14" fill="#8a4be0"/><path d="m66 63 14 14 29-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>'+(n?'That is everyone, for now':'Nobody is due on this list')+'</h2><p>'+(n?'You skipped '+plural(n,'person').replace('persons','people')+' on the way.':'Switch lists above, or pick someone under People.')+'</p>'+(n?'<button class="btn" id="again">Go back to them</button>':'')+'</div>';return}
@@ -76,7 +75,7 @@ fetch(API,{method:'POST',redirect:'follow',credentials:'omit',cache:'no-store',s
 .then(function(r){if(r.ok)return ok(r.data);if(r.signin){if(used&&used===token)out0();return}bad((r.error||'No connection').replace(/\.$/,''))})}
 // Back to the sign-in screen, with everything from the register cleared off the page.
 function out0(){shown=false;joined={};reminded={};draft='';$('photos').innerHTML='';$('photos').classList.remove('on');token='';keep('t','');D=null;me='';view='';pick=cur=out=undo=null;skipped={};lock(false);tab='card';if($('sheet').open)$('sheet').close();$('sheet').innerHTML=$('card').innerHTML=$('list').innerHTML=$('dock').innerHTML=$('toastT').innerHTML='';$('find').value='';$('toast').hidden=true;show()}
-function no(i,m){$(i).textContent=m;$(i).hidden=!m}
+function no(i,m){if(m)FX.play('err');$(i).textContent=m;$(i).hidden=!m}
 function wait(b,t){var was=b.textContent;b.disabled=true;b.textContent=t;return function(){b.disabled=false;b.textContent=was}}
 function ask(e,btn,er){no(er,'');var end=wait(btn,'Sending');run('sendCode',e,function(){end();mail=e;keep('m',e+'|'+Date.now());$('cd').value='';no('cdErr','');show();$('cd').focus()},function(m){end();no(er,m+'.')})}
 $('mail').addEventListener('submit',function(e){e.preventDefault();var v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v))return no('emErr','Type your full email address.');ask(v,$('emGo'),'emErr')});
@@ -179,7 +178,7 @@ var joined={},reminded={};
 function sentNote(k){return (joined[k]?'WhatsApp invite sent. ':'')+(reminded[k]?'Reminder sent. ':'')}
 function linkSheet(){var L=D.links||{},N=[];(D.states||[]).concat(Object.keys(L),D.people.map(function(p){return p.home})).forEach(function(n){if(n&&n!=='*'&&n!=='Other States'&&!N.some(function(x){return x.toLowerCase()===n.toLowerCase()}))N.push(n)});
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">WhatsApp group links</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div><p style="color:var(--mut);margin-bottom:4px">In WhatsApp, open the group, tap its name, then Invite to group via link, then Copy link. You do this once for everyone.</p>'+N.concat('*').map(function(n){return '<label class="gl">'+(n==='*'?'Everyone else (community link)':esc(n))+'<input data-link="'+esc(n)+'" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://chat.whatsapp.com/..." value="'+esc(L[n]||'')+'"></label>'}).join('')+'<p class="err" id="err" role="alert" hidden></p><button class="go" id="comGo">Save links</button></div>';if(!$('sheet').open)$('sheet').showModal()}
-function saveLink(){var end=wait($('comGo'),'Saving'),v={};err('');document.querySelectorAll('[data-link]').forEach(function(i){v[i.dataset.link]=i.value.trim()});run('setLink',v,function(l){end();D.links=l;$('sheet').close();show();toast('Group links saved')},function(m){end();err(m+'.')})}
+function saveLink(){var end=wait($('comGo'),'Saving'),v={};err('');document.querySelectorAll('[data-link]').forEach(function(i){v[i.dataset.link]=i.value.trim()});run('setLink',v,function(l){end();D.links=l;$('sheet').close();show();FX.play('ok');toast('Group links saved')},function(m){end();err(m+'.')})}
 function sheet(){var p=byId(cur);if(!p||$('sheet').open)return;sid=cur;pick=cur;rid=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');var f=p.name.split(' ')[0];
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it go with '+esc(p.name)+'?</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
 '<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button></div>'+
@@ -188,14 +187,16 @@ $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it g
 '<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><p class="err" id="err" role="alert" hidden></p></div>';
 via(channel);$('sheet').showModal();$('sheet').focus()}
 function via(c){channel=c;var s=document.querySelector('.sh .seg');if(s){s.style.setProperty('--n',2);s.style.setProperty('--i',c==='Call'?0:1)}document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
-function err(m){$('err').textContent=m;$('err').hidden=!m}
+function err(m){if(m)FX.play('err');$('err').textContent=m;$('err').hidden=!m}
 function fly(then,up){var c=document.querySelector('.pc');if(!c)return then();c.style.transform='';c.style.transition='';void c.offsetWidth;c.classList.add('out');if(up)c.classList.add('up');setTimeout(then,matchMedia('(prefers-reduced-motion:reduce)').matches?0:280)}
 function save(o,d){if(busy)return;var k=sid,p=byId(k),nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled'}[o],note=$('note').value,b=document.querySelector('[data-out='+o+'] b');
 lock(true);err('');b.textContent='Saving';
-run('saveCall',{state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(o==='fulfilled')burst();toast(p.name+': '+nm+' saved',r.undo)},
+run('saveCall',{state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(o==='fulfilled')FX.fireworks('Pledge fulfilled',p.name);else FX.play(o);toast(p.name+': '+nm+' saved',r.undo)},
 function(m){lock(false);b.textContent=nm;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
 function setMe(n){n=n.trim();if(!n)return;callers.forEach(function(c){if(c.toLowerCase()===n.replace(/\s/g,'').toLowerCase())n=c});me=n;view='';pick=null;run('setMe',n,function(){},function(){});show()}
-function skip(){skipped[cur]=1;fly(function(){pick=null;show();$('scroll').scrollTop=0})}
+// Kept on this phone. The ring/silent switch on the side of an iPhone also silences the app.
+function sound(){var off=keep('s')==='off';FX.mute(off);$('snd').textContent=off?'Turn sounds on':'Turn sounds off'}
+function skip(){FX.play('left');skipped[cur]=1;fly(function(){pick=null;show();$('scroll').scrollTop=0})}
 document.addEventListener('click',function(e){
 var t=e.target.closest('button,a');if(!t){if(e.target===$('sheet')&&!busy)$('sheet').close();return}var d=t.dataset;
 // Shut the WhatsApp choices as WhatsApp opens, so the result sheet can show on the way back.
@@ -223,6 +224,7 @@ else if(t.id==='again'){skipped={};show()}
 else if(d.pick){pick=d.pick;tab='card';show();$('scroll').scrollTop=0}
 else if(t.id==='undo'&&undo){var u=undo;toast('Undoing',null,true);run('undoCall',u,function(x){D=x;pick=u.state+'|'+u.name;delete skipped[pick];tab='card';show();$('scroll').scrollTop=0;toast('Undone')},function(m){toast(m,null,true)})}
 else if(t.id==='retry'){opening();load()}
+else if(t.id==='snd'){keep('s',keep('s')?'':'off');sound();FX.play('ok')}
 else if(t.id==='signOut'){run('signOut',null,function(){},function(){});out0()}
 else if(t.id==='again2')ask(mail,t,'cdErr');
 else if(t.id==='back'){$('em').value=mail;mail='';keep('m','');show()}});
@@ -234,7 +236,7 @@ document.addEventListener('pointerdown',function(e){el=e.target.closest('.pc');i
 document.addEventListener('pointermove',function(e){if(sx===null)return;var x=e.clientX-sx;if(!dx&&Math.abs(e.clientY-sy)>=Math.abs(x))return;dx=x||.1;light(e);shift(dx);
 el.style.transform='translateX('+dx+'px) rotate('+dx/22+'deg)';el.querySelector('.sk').style.opacity=Math.min(1,Math.max(0,-dx/90));el.querySelector('.lg').style.opacity=Math.min(1,Math.max(0,dx/90))});
 function drop(e){if(sx===null)return;sx=null;shift(0);var go=e.type==='pointerup'?dx:0;if(go<-90)return skip();
-el.style.transition='transform .5s cubic-bezier(.2,.9,.25,1.25)';el.style.transform='';el.querySelectorAll('.tag').forEach(function(t){t.style.opacity=0});if(go>90)sheet()}
+el.style.transition='transform .5s cubic-bezier(.2,.9,.25,1.25)';el.style.transform='';el.querySelectorAll('.tag').forEach(function(t){t.style.opacity=0});if(go>90){FX.play('right');sheet()}}
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 $('find').addEventListener('input',function(){drawList(inView())});
 $('other').addEventListener('keydown',function(e){if(e.key==='Enter')setMe(this.value)});
@@ -246,4 +248,4 @@ var VER=(document.querySelector('script[src^="app.js"]').src.match(/v=(\d+)/)||[
 function fresh(){if(Date.now()-looked<6e4)return;looked=Date.now();fetch(location.pathname,{cache:'reload'}).then(function(r){return r.ok?r.text():''}).then(function(h){var n=(h.match(/app\.js\?v=(\d+)/)||[])[1];
 if(!n||+n<=+VER||busy||out||$('sheet').open||draft||$('cd').value||$('em').value)return;try{if(sessionStorage.getItem('pc_v')===n)return;sessionStorage.setItem('pc_v',n)}catch(e){return}location.reload()}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)fresh()});
-if(token)opening();show();if(token)load();fresh();
+sound();if(token)opening();show();if(token)load();fresh();
