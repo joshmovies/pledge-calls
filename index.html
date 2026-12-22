@@ -36,7 +36,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 h1{font:500 38px/42px Newsreader,Georgia,serif;letter-spacing:-.6px}.sub{color:var(--mut);font-size:15px;line-height:20px;margin-top:2px}
 .av{width:46px;height:46px;border-radius:50%;background:var(--g2);border:1px solid var(--ln);box-shadow:var(--hi);font-weight:700;display:grid;place-items:center;flex:none}.av:active{transform:scale(.92)}
 /* The climb: how much of this list has been contacted. */
-#climb{display:block;width:calc(100% - 40px);height:44px;margin:4px 20px 0;overflow:visible}#climb path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#climb{display:block;width:calc(100% - 40px);height:44px;margin:4px 20px 0;overflow:visible}#climb path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #climb .lit{stroke:#fff;filter:drop-shadow(0 0 5px #c79bff);transition:stroke-dashoffset .9s cubic-bezier(.3,.8,.3,1)}#climb .way{stroke:#ffffff33}
 #climb circle{fill:#fff;filter:drop-shadow(0 0 7px #d9b8ff)}#climb circle.p{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center;filter:none}@keyframes pulse{from{opacity:.55}to{transform:scale(3.4);opacity:0}}
 .seg{position:relative;margin:10px 20px 0;padding:4px;background:#0d062066;border:1px solid #ffffff1c;border-radius:16px;display:flex}
@@ -54,7 +54,7 @@ h1{font:500 38px/42px Newsreader,Georgia,serif;letter-spacing:-.6px}.sub{color:v
 .vow{font:500 31px/37px Newsreader,Georgia,serif;letter-spacing:-.3px;margin:auto 0;padding:20px 0;overflow-wrap:anywhere;text-shadow:0 2px 18px #0d062073}.vow.m{font-size:24px;line-height:31px}.vow.l{font-size:19px;line-height:26px}
 .due{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;border-radius:999px;padding:6px 13px 6px 10px;font-weight:600;font-size:14px;line-height:20px;background:#ffffff24;border:1px solid #ffffff26}.due .i{width:16px;height:16px}
 .due.late{background:#ffe3d8;border-color:#ffe3d8;color:#8a2c14}.vow+.due+.vow{border-top:1px solid #ffffff33;margin-top:18px}
-.pc .tag{position:absolute;top:20px;padding:8px 16px;border-radius:999px;font-weight:700;font-size:16px;opacity:0;z-index:2}.tag.sk{right:20px;background:#0d0620cc;color:#fff}.tag.lg{right:20px;background:#fff;color:var(--on)}
+.pc .tag{position:absolute;top:20px;padding:8px 16px;border-radius:999px;font-weight:700;font-size:16px;opacity:0;z-index:2}.tag.sk{right:20px;background:#0d0620cc;color:#fff}.tag.lg{left:20px;background:#fff;color:var(--on)}
 .in{animation:rise .5s var(--e)}@keyframes rise{from{transform:translateY(26px) scale(.93);opacity:.3}}
 .out{transition:transform .3s cubic-bezier(.5,0,.8,.4),opacity .3s;transform:translateX(-125%) rotate(-12deg)!important;opacity:0}.out.up{transform:translateY(-90%) scale(.6)!important}
 .hist{padding:0 4px;font-size:15px;line-height:22px;color:var(--mut)}.hist b{color:var(--ink);font-weight:600}.hist q{color:var(--ink)}
@@ -66,7 +66,7 @@ h1{font:500 38px/42px Newsreader,Georgia,serif;letter-spacing:-.6px}.sub{color:v
 .dock a,.dock button{min-height:62px;border-radius:20px;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);background:linear-gradient(160deg,#ffffff2b,#ffffff12);border:1px solid var(--ln);box-shadow:var(--hi);transition:transform .2s var(--e)}
 .dock .call{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff,#e0ceff);border-color:#fff;color:var(--on);flex-direction:row;gap:12px;font-size:18px;line-height:22px;box-shadow:0 8px 34px #a565ff8c}
 .dock .call:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 40%,#fffffff2 50%,#fff0 60%);transform:translateX(-100%);animation:shine 5s 1.2s infinite}@keyframes shine{30%,to{transform:translateX(100%)}}
-.dock .call .i{transform-origin:60% 60%;animation:ring 5s 1.2s infinite}@keyframes ring{0%,14%,to{transform:none}3%,9%{transform:rotate(-13deg)}6%,12%{transform:rotate(13deg)}}
+.dock .call>*{position:relative;z-index:1}.dock .call .i{transform-origin:60% 60%;animation:ring 5s 1.2s infinite}@keyframes ring{0%,14%,to{transform:none}3%,9%{transform:rotate(-13deg)}6%,12%{transform:rotate(13deg)}}
 .dock a:active,.dock button:active,.tile:active{transform:scale(.95)}.dock small{display:block;font-size:13px;line-height:18px;font-weight:500}
 .tabs{position:relative;display:flex;margin:0 20px calc(10px + env(safe-area-inset-bottom)*.6);padding:4px;border-radius:22px}
 .tabs:before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:18px;background:#ffffff24;box-shadow:var(--hi);transform:translateX(calc(var(--i,0)*100%));transition:transform .38s var(--e)}
