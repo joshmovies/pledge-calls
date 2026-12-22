@@ -27,7 +27,7 @@ function late(d){return d&&d<=D.today}
 function due(d){var n=d?days(D.today,d):0;return !d?'No date yet. Ask for one.':n>0?plural(n,'day')+' overdue, '+nice(d):n===0?'Due today':'Due '+nice(d)}
 function lastLine(p){var l=p.last;return l?'Last contact: <b>'+esc(l.by||'someone')+'</b>, '+ago(l.day)+' ('+esc((l.status||l.channel).toLowerCase())+')':'Never called'}
 function show(){
-$('start').hidden=!!(D&&me);$('load').hidden=!!D||!token;$('who').hidden=!D||!!me;$('mail').hidden=!!token||!!mail;$('code').hidden=!!token||!mail;$('codeTo').textContent='If '+mail+' can edit the register, a code is on its way. Check Spam too. It lasts 10 minutes.';if(D){callers=D.callers;$('callers').innerHTML=callers.map(function(n){return '<button data-me="'+esc(n)+'">'+esc(n)+'</button>'}).join('')}$('main').hidden=!(D&&me);if(!me||!D)return;
+$('start').hidden=!!(D&&me);$('load').hidden=!!D||!token;document.querySelector('.st0').classList.toggle('vs',!!token&&!D);$('who').hidden=!D||!!me;$('mail').hidden=!!token||!!mail;$('code').hidden=!!token||!mail;$('codeTo').textContent='If '+mail+' can edit the register, a code is on its way. Check Spam too. It lasts 10 minutes.';if(D){callers=D.callers;$('callers').innerHTML=callers.map(function(n){return '<button data-me="'+esc(n)+'">'+esc(n)+'</button>'}).join('')}$('main').hidden=!(D&&me);if(!me||!D)return;
 if(!view)view=callers.indexOf(me)>=0?me:'all';
 $('change').textContent=me.charAt(0).toUpperCase();$('change').setAttribute('aria-label','You are calling as '+me+'. Change');
 var mine=D.people.filter(function(p){return p.last&&p.last.by===me&&p.last.day===D.today}).length;
@@ -83,8 +83,64 @@ $('mail').addEventListener('submit',function(e){e.preventDefault();var v=$('em')
 $('code').addEventListener('submit',function(e){e.preventDefault();if($('cdGo').disabled)return;var v=$('cd').value.replace(/\D/g,'');if(v.length!==6)return no('cdErr','The code has 6 digits.');no('cdErr','');var end=wait($('cdGo'),'Checking');
 run('checkCode',{email:mail,code:v},function(d){end();token=d.token;keep('t',token);mail='';keep('m','');$('cd').value='';opening();show();load()},function(m){end();no('cdErr',m+'.')})});
 $('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('code').requestSubmit()});
-function opening(){$('load').innerHTML='Opening the register<div class="dots"></div>'}
-function load(quiet){run('getData',undefined,function(d){if(busy||!token)return;D=d;photos();if(!me)me=d.me;if(quiet&&cur&&byId(cur))pick=cur;show()},
+// Shown while the register opens: a new one each time, and none comes back until all have been seen. Scripture: Berean Standard Bible (public domain). Add a quote only after finding its real source.
+var LINES=[
+["In the last days the mountain of the house of the LORD will be established as the chief of the mountains; it will be raised above the hills, and all nations will stream to it.", "Isaiah 2:2"],
+["When you make a vow to God, do not delay in fulfilling it.", "Ecclesiastes 5:4"],
+["It is better not to vow than to make a vow and not fulfill it.", "Ecclesiastes 5:5"],
+["Whatever you find to do with your hands, do it with all your might.", "Ecclesiastes 9:10"],
+["Two are better than one, because they have a good return for their labor.", "Ecclesiastes 4:9"],
+["Be doers of the word, and not hearers only.", "James 1:22"],
+["Faith by itself, if it does not result in action, is dead.", "James 2:17"],
+["Write down this vision and clearly inscribe it on tablets, so that a herald may run with it.", "Habakkuk 2:2"],
+["Though it lingers, wait for it, since it will surely come and will not delay.", "Habakkuk 2:3"],
+["Commit your works to the LORD and your plans will be achieved.", "Proverbs 16:3"],
+["There is profit in all labor, but mere talk leads only to poverty.", "Proverbs 14:23"],
+["As iron sharpens iron, so one man sharpens another.", "Proverbs 27:17"],
+["I am doing a great work and cannot come down.", "Nehemiah 6:3"],
+["You are the light of the world. A city on a hill cannot be hidden.", "Matthew 5:14"],
+["Well done, good and faithful servant! You have been faithful with a few things; I will put you in charge of many things.", "Matthew 25:21"],
+["Always excel in the work of the Lord, because you know that your labor in the Lord is not in vain.", "1 Corinthians 15:58"],
+["Now finish the work, so that you may complete it just as eagerly as you began.", "2 Corinthians 8:11"],
+["See to it that you complete the ministry you have received in the Lord.", "Colossians 4:17"],
+["Let us not grow weary in well-doing, for in due time we will reap a harvest if we do not give up.", "Galatians 6:9"],
+["It is God who works in you to will and to act on behalf of His good purpose.", "Philippians 2:13"],
+["I press on toward the goal to win the prize of God’s heavenly calling in Christ Jesus.", "Philippians 3:14"],
+["I will fulfill my vows to the LORD in the presence of all His people.", "Psalm 116:14"],
+["Which of you, wishing to build a tower, does not first sit down and count the cost?", "Luke 14:28"],
+["Whoever is faithful with very little will also be faithful with much.", "Luke 16:10"],
+["My food is to do the will of Him who sent Me and to finish His work.", "John 4:34"],
+["I have glorified You on earth by accomplishing the work You gave Me to do.", "John 17:4"],
+["Let us consider how to spur one another on to love and good deeds.", "Hebrews 10:24"],
+["We are God’s workmanship, created in Christ Jesus to do good works.", "Ephesians 2:10"],
+["I have fought the good fight, I have finished the race, I have kept the faith.", "2 Timothy 4:7"],
+["Be careful to follow through on what comes from your lips.", "Deuteronomy 23:23"],
+["From impartation to execution.", "The Pledge"],
+["We count fulfilled assignments, not attendance.", "The Pledge"],
+["Well done is better than well said.", "Benjamin Franklin, 1737"],
+["No gains without pains.", "Benjamin Franklin, 1745"],
+["Dost thou love life? Then do not squander time; for that’s the stuff life is made of.", "Benjamin Franklin, 1746"],
+["Expect great things; attempt great things.", "William Carey, missionary, 1792"],
+["I attribute my success to this: I never gave or took an excuse.", "Florence Nightingale, 1861"],
+["If there is no struggle, there is no progress.", "Frederick Douglass, 1857"],
+["Cast down your bucket where you are.", "Booker T. Washington, 1895"],
+["We face neither East nor West; we face forward.", "Kwame Nkrumah"],
+["We must dare to invent the future.", "Thomas Sankara, 1985"],
+["While we are postponing, life speeds by.", "Seneca"],
+["Begin at once to live, and count each separate day as a separate life.", "Seneca"],
+["No longer talk at all about the kind of man that a good man ought to be, but be such.", "Marcus Aurelius"],
+["Suit the action to the word, the word to the action.", "William Shakespeare, Hamlet"],
+["Let us, then, be up and doing, with a heart for any fate.", "Henry Wadsworth Longfellow, 1838"],
+["To strive, to seek, to find, and not to yield.", "Alfred Tennyson, 1842"],
+["Nothing great was ever achieved without enthusiasm.", "Ralph Waldo Emerson, 1841"],
+["The journey of a thousand li commenced with a single step.", "Lao Tzu"],
+["The credit belongs to the man who is actually in the arena.", "Theodore Roosevelt, 1910"]
+],shownAt=0;
+function verse(){var q=keep('q').split(',').filter(function(x){return x!==''&&LINES[+x]}),last=keep('l');
+if(!q.length){q=LINES.map(function(_,i){return i});for(var i=q.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=q[i];q[i]=q[j];q[j]=t}if(String(q[0])===last)q.push(q.shift())}
+var n=+q.shift(),x=LINES[n];keep('q',q.join(','));keep('l',String(n));shownAt=Date.now();$('verse').innerHTML='<p'+(x[0].length>95?' class="s"':'')+'>'+esc(x[0])+'</p><cite>'+esc(x[1])+'</cite>'}
+function opening(){verse();$('load').innerHTML='Opening the register<div class="dots"></div>'}
+function load(quiet){run('getData',undefined,function(d){setTimeout(function(){if(busy||!token)return;D=d;photos();if(!me)me=d.me;if(quiet&&cur&&byId(cur))pick=cur;show()},quiet?0:Math.max(0,shownAt+3500-Date.now()))},
 function(m){if(!quiet)$('load').innerHTML='The register did not open. '+esc(m)+'.<br><button id="retry" class="btn" >Try again</button>'})}
 // The team photos are stored locked. The key only comes with the register, after sign-in.
 var shown=false;function photos(){if(shown||!D.photoKey||!crypto.subtle)return;shown=true;
@@ -190,4 +246,4 @@ var VER=(document.querySelector('script[src^="app.js"]').src.match(/v=(\d+)/)||[
 function fresh(){if(Date.now()-looked<6e4)return;looked=Date.now();fetch(location.pathname,{cache:'reload'}).then(function(r){return r.ok?r.text():''}).then(function(h){var n=(h.match(/app\.js\?v=(\d+)/)||[])[1];
 if(!n||+n<=+VER||busy||out||$('sheet').open||draft||$('cd').value||$('em').value)return;try{if(sessionStorage.getItem('pc_v')===n)return;sessionStorage.setItem('pc_v',n)}catch(e){return}location.reload()}).catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)fresh()});
-show();if(token)load();fresh();
+if(token)opening();show();if(token)load();fresh();
