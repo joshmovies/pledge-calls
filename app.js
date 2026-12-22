@@ -185,4 +185,9 @@ $('other').addEventListener('keydown',function(e){if(e.key==='Enter')setMe(this.
 document.addEventListener('input',function(e){if(e.target.id==='gm'){draft=e.target.value;err('')}});
 // Coming back from the phone or WhatsApp opens the result sheet by itself.
 document.addEventListener('visibilitychange',function(){if(document.hidden||!D)return;if(out){cur=out;out=null;sheet()}else if(!busy&&!$('sheet').open)load(true)});
-show();if(token)load();
+// The phone keeps an old copy of the page for a while, so ask for the newest one on opening and on every return.
+var VER=(document.querySelector('script[src^="app.js"]').src.match(/v=(\d+)/)||[])[1],looked=0;
+function fresh(){if(Date.now()-looked<6e4)return;looked=Date.now();fetch(location.pathname,{cache:'reload'}).then(function(r){return r.ok?r.text():''}).then(function(h){var n=(h.match(/app\.js\?v=(\d+)/)||[])[1];
+if(!n||+n<=+VER||busy||out||$('sheet').open||draft||$('cd').value||$('em').value)return;try{if(sessionStorage.getItem('pc_v')===n)return;sessionStorage.setItem('pc_v',n)}catch(e){return}location.reload()}).catch(function(){})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)fresh()});
+show();if(token)load();fresh();
