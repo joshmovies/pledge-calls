@@ -28,7 +28,11 @@ if(done(p))return checkIn(p)?1:9;var l=p.last,n=l?days(D.today,l.day):999;
 if(l&&l.status==='Call back'&&l.due)return l.due<=D.today&&n>0?0:9;
 if(l&&(l.status==='No answer'||l.status==='Call back')?n<1:n<7)return 9;
 var d=first(p);return !d?3:d<D.today?1:2}
-function order(a,b){return group(a)-group(b)||(first(a)||'9').localeCompare(first(b)||'9')||a.name.localeCompare(b.name)}
+// Real pledges come first: 0 something to finish or learn, 1 only a habit, 2 a request for help or an unclear entry. A blank type counts as a pledge.
+function kind(p){return Math.min.apply(null,p.pledges.map(function(x){var t=x.type||'';return /^(Support|Unclear)/.test(t)?2:t==='Habit'?1:0}).concat(p.pledges.length?[]:[2]))}
+// Promised call backs and check-ins keep their place at the top, whatever the pledge is.
+function turn(p){var g=group(p);return g===9?9:g===0||done(p)?-1:kind(p)}
+function order(a,b){return turn(a)-turn(b)||group(a)-group(b)||(first(a)||'9').localeCompare(first(b)||'9')||a.name.localeCompare(b.name)}
 function inView(){return D.people.filter(function(p){return view==='all'||p.plan.indexOf(view)>=0}).sort(order)}
 function late(d){return d&&d<=D.today}
 function due(d){var n=d?days(D.today,d):0;return !d?'No date yet. Ask for one.':n>0?plural(n,'day')+' overdue, '+nice(d):n===0?'Due today':'Due '+nice(d)}
@@ -71,9 +75,9 @@ var q=$('find').value.trim().toLowerCase();
 if(q){var R=D.people.filter(function(p){var t=q.replace(/\D/g,'').replace(/^234/,'0');return (p.name+' '+p.state).toLowerCase().indexOf(q)>=0||t.length>2&&p.phones.some(function(x){return x.indexOf(t)>=0})}).sort(order);
 $('list').innerHTML=sec(R.length?'Found across every list':'No one by that name or number',R);return}
 // Today's calls stay on top, whoever's list they are on, so a missed call that rings back is easy to find.
-var T=D.people.filter(function(p){return p.last&&p.last.day===D.today}).sort(function(a,b){return b.last.at-a.last.at}),G=[[],[],[],[],[],[],[]];
-L.forEach(function(p){if(T.indexOf(p)>=0)return;var g=group(p);G[closed(p)?6:g===9&&done(p)?5:g===9?4:g===3?3:g===2?2:g===1&&!done(p)&&fresh1(p)?1:0].push(p)});
-$('list').innerHTML=(T.length?sec('Called today',T):'')+['Do these first','First calls, date has passed','Coming up','No date yet','Contacted','Fulfilled, check-in to come','Completed, no more follow-up'].map(function(h,i){return G[i].length?sec(h,G[i]):''}).join('')}
+var T=D.people.filter(function(p){return p.last&&p.last.day===D.today}).sort(function(a,b){return b.last.at-a.last.at}),G=[[],[],[],[],[],[],[],[],[]];
+L.forEach(function(p){if(T.indexOf(p)>=0)return;var g=group(p);G[closed(p)?8:g===9&&done(p)?7:g===9?6:turn(p)>0?3+turn(p):g===3?3:g===2?2:g===1&&!done(p)&&fresh1(p)?1:0].push(p)});
+$('list').innerHTML=(T.length?sec('Called today',T):'')+['Do these first','First calls, date has passed','Coming up','No date yet','Habits','Requests and unclear','Contacted','Fulfilled, check-in to come','Completed, no more follow-up'].map(function(h,i){return G[i].length?sec(h,G[i]):''}).join('')}
 function sec(h,R){return '<h2 class="gh">'+h+'<span>'+(R.length||'')+'</span></h2>'+(R.length?'<ul class="grp">'+R.map(row).join('')+'</ul>':'')}
 function toast(t,u,keep,more){undo=u||null;$('toastX').innerHTML=more||'';$('toastT').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);if(!keep)timer=setTimeout(function(){$('toast').hidden=true},more?25000:u?9000:5000)}
 function lock(b){busy=b;document.querySelectorAll('#sheet button,#sheet textarea').forEach(function(x){x.disabled=b})}
