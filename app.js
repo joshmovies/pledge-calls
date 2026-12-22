@@ -1,0 +1,130 @@
+var D,me='',view='',tab='card',pick=null,cur=null,skipped={},channel='Call',busy=false,undo=null,timer,out=null,sid=null,rid='',callers=[];
+// Kept on this phone: the sign-in token and an unfinished sign-in. Never register data.
+function keep(k,v){try{if(v===undefined)return localStorage.getItem('pc_'+k)||'';v?localStorage.setItem('pc_'+k,v):localStorage.removeItem('pc_'+k)}catch(e){return ''}}
+var token=keep('t'),mail=keep('m').split('|');mail=+mail[1]>Date.now()-6e5?mail[0]:'';
+function $(i){return document.getElementById(i)}
+function ic(n){return '<svg class="i" aria-hidden="true"><use href="#'+n+'"/></svg>'}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function id(p){return p.state+'|'+p.name}
+function byId(k){return D.people.filter(function(x){return id(x)===k})[0]}
+function days(a,b){return Math.round((Date.parse(a)-Date.parse(b))/864e5)}
+function plus(n){return new Date(Date.parse(D.today)+n*864e5).toISOString().slice(0,10)}
+function fmt(d,o){o.timeZone='UTC';return new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',o)}
+function nice(d){return fmt(d,{day:'numeric',month:'short',year:'numeric'})}
+function ago(d){var n=days(D.today,d);return n<=0?'today':n===1?'yesterday':n+' days ago'}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function done(p){return p.status==='Fulfilled'||(p.last&&p.last.status==='Fulfilled')}
+function first(p){var a=p.pledges.map(function(x){return x.day}).filter(Boolean).sort();return a[0]||''}
+// Lower number is called sooner. 9 means not due for a call now.
+function group(p){
+if(done(p))return 9;var l=p.last,n=l?days(D.today,l.day):999;
+if(l&&l.status==='Call back'&&l.due)return l.due<=D.today&&n>0?0:9;
+if(l&&(l.status==='No answer'||l.status==='Call back')?n<1:n<7)return 9;
+var d=first(p);return !d?3:d<D.today?1:2}
+function order(a,b){return group(a)-group(b)||(first(a)||'9').localeCompare(first(b)||'9')||a.name.localeCompare(b.name)}
+function inView(){return D.people.filter(function(p){return view==='all'||p.plan.indexOf(view)>=0}).sort(order)}
+function late(d){return d&&d<=D.today}
+function due(d){var n=d?days(D.today,d):0;return !d?'No date yet. Ask for one.':n>0?plural(n,'day')+' overdue, '+nice(d):n===0?'Due today':'Due '+nice(d)}
+function lastLine(p){var l=p.last;return l?'Last contact: <b>'+esc(l.by||'someone')+'</b>, '+ago(l.day)+' ('+esc((l.status||l.channel).toLowerCase())+')':'Never called'}
+function show(){
+$('start').hidden=!!(D&&me);$('load').hidden=!!D||!token;$('who').hidden=!D||!!me;$('mail').hidden=!!token||!!mail;$('code').hidden=!!token||!mail;$('codeTo').textContent='If '+mail+' can edit the register, a code is on its way. Check Spam too. It lasts 10 minutes.';if(D){callers=D.callers;$('callers').innerHTML=callers.map(function(n){return '<button data-me="'+esc(n)+'">'+esc(n)+'</button>'}).join('')}$('main').hidden=!(D&&me);if(!me||!D)return;
+if(!view)view=callers.indexOf(me)>=0?me:'all';
+$('change').textContent=me.charAt(0).toUpperCase();$('change').setAttribute('aria-label','You are calling as '+me+'. Change');
+var mine=D.people.filter(function(p){return p.last&&p.last.by===me&&p.last.day===D.today}).length;
+$('count').textContent=mine?'You have logged '+plural(mine,'person').replace('persons','people')+' today':'None logged by you today';
+var names=callers.slice().sort(function(a,b){return (b===me)-(a===me)}).concat('all');
+$('seg').innerHTML=names.map(function(v){return '<button data-view="'+v+'" aria-pressed="'+(v===view)+'">'+(v==='all'?'Everyone':v===me?'My list':v+'’s list')+'</button>'}).join('');
+var L=inView(),Q=L.filter(function(x){return group(x)<9&&!skipped[id(x)]}),n=L.filter(function(x){return group(x)<9}).length,p=pick&&byId(pick)||Q[0];
+$('ttl').textContent=n?n+' to call':'All called';
+$('card').hidden=tab!=='card';$('ppl').hidden=tab!=='ppl';$('dock').hidden=tab!=='card'||!p;
+document.querySelectorAll('[data-tab]').forEach(function(b){b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+drawCard(p,n,Q.length);drawList(L)}
+function drawCard(p,n,q){
+var was=cur;cur=p?id(p):null;
+if(!p){$('card').innerHTML='<div class="none"><svg class="art" viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="75" r="72" fill="var(--sf2)"/><rect x="50" y="40" width="106" height="78" rx="14" fill="var(--p3)"/><rect x="42" y="32" width="106" height="78" rx="14" fill="var(--p2)"/><rect x="34" y="24" width="106" height="78" rx="14" fill="var(--p1)"/><path d="m66 63 14 14 29-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>'+(n?'That is everyone, for now':'Nobody is due on this list')+'</h2><p>'+(n?'You skipped '+plural(n,'person').replace('persons','people')+' on the way.':'Switch lists above, or pick someone under People.')+'</p>'+(n?'<button class="btn" id="again">Go back to them</button>':'')+'</div>';return}
+var td=p.last&&p.last.day===D.today,t=p.phones[0];
+$('card').innerHTML=(td?'<p class="warn">'+ic('alert')+'<span>Already contacted today by '+esc(p.last.by||'someone')+'.</span></p>':'')+
+'<div class="deck '+(q>1?'n2 ':'')+(q>2?'n3':'')+'"><article class="pc'+(was&&was!==cur?' in':'')+'"><h2>'+esc(p.name)+'</h2><div class="st">'+esc(p.state)+'</div>'+
+p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(late(x.day)?' late':'')+'">'+ic('cal')+due(x.day)+'</span>'}).join('')+'</article></div>'+
+'<div class="hist">'+lastLine(p)+(p.last&&p.last.note?'<br><q>'+esc(p.last.note)+'</q>':'')+(p.notes?'<br>Register note: '+esc(p.notes):'')+'</div>'+
+p.phones.slice(1).map(function(x){return '<div class="more"><a data-ch="Call" href="tel:'+x+'">Call '+sp(x)+'</a><a data-ch="WhatsApp" target="_blank" rel="noopener" href="https://wa.me/234'+x.slice(1)+'">WhatsApp</a></div>'}).join('')+
+'<button class="skip" id="skip">Skip for now'+ic('next')+'</button>';
+$('dock').innerHTML=(t?'<a data-ch="WhatsApp" target="_blank" rel="noopener" href="https://wa.me/234'+t.slice(1)+'">'+ic('wa')+'WhatsApp</a><a class="call" data-ch="Call" href="tel:'+t+'">'+ic('phone')+'<span>Call<small>'+sp(t)+'</small></span></a>':'<p class="warn" style="grid-column:1/3;margin:0;align-items:center">'+ic('alert')+'<span>No working phone number in the register.</span></p>')+
+'<button id="openLog">'+ic('log')+'Log</button>'}
+function sp(t){return t.replace(/(\d{4})(\d{3})(\d{4})/,'$1 $2 $3')}
+function row(p){var d=first(p),g=group(p),n=d?days(D.today,d):0,l=p.last,r=done(p)?['ok','Fulfilled']:g===9&&l&&l.status==='Call back'&&l.due?['','Call back<br>'+fmt(l.due,{day:'numeric',month:'short'})]:g===9?['',esc(l.status==='No answer'?'No answer':'Contacted')+'<br>'+ago(l.day)]:!d?['','No date']:n>0?['late',plural(n,'day')+'<br>overdue']:n===0?['late','Today']:['',fmt(d,d.slice(0,4)===D.today.slice(0,4)?{day:'numeric',month:'short'}:{month:'short',year:'numeric'})];
+return '<li><button data-pick="'+esc(id(p))+'"><b>'+esc(p.name)+'</b><span class="v">'+esc(p.state)+': '+esc(p.pledges[0].what||'no commitment written')+'</span><span class="r '+r[0]+'">'+r[1]+'</span></button></li>'}
+function drawList(L){
+var q=$('find').value.trim().toLowerCase();
+if(q){var R=D.people.filter(function(p){return (p.name+' '+p.state).toLowerCase().indexOf(q)>=0}).sort(order);
+$('list').innerHTML=sec(R.length?'Found across every list':'No one by that name',R);return}
+var G=[[],[],[],[]];L.forEach(function(p){var g=group(p);G[g===9?3:g<2?0:g===2?1:2].push(p)});
+$('list').innerHTML=['Overdue','Coming up','No date yet','Contacted'].map(function(h,i){return G[i].length?sec(h,G[i]):''}).join('')}
+function sec(h,R){return '<h2 class="gh">'+h+'<span>'+(R.length||'')+'</span></h2>'+(R.length?'<ul class="grp">'+R.map(row).join('')+'</ul>':'')}
+function toast(t,u,keep){undo=u||null;$('toastT').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);if(!keep)timer=setTimeout(function(){$('toast').hidden=true},u?9000:5000)}
+function lock(b){busy=b;document.querySelectorAll('#sheet button,#sheet textarea').forEach(function(x){x.disabled=b})}
+function run(fn,arg,ok,bad){
+var used=token,ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},45000);
+fetch(API,{method:'POST',redirect:'follow',credentials:'omit',cache:'no-store',signal:ctl.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,token:used,arg:arg})})
+.then(function(r){return r.json()}).then(function(r){clearTimeout(t);return r},function(){clearTimeout(t);return {error:'No connection'}})
+.then(function(r){if(r.ok)return ok(r.data);if(r.signin){if(used&&used===token)out0();return}bad((r.error||'No connection').replace(/\.$/,''))})}
+// Back to the sign-in screen, with everything from the register cleared off the page.
+function out0(){token='';keep('t','');D=null;me='';view='';pick=cur=out=undo=null;skipped={};lock(false);tab='card';if($('sheet').open)$('sheet').close();$('sheet').innerHTML=$('card').innerHTML=$('list').innerHTML=$('dock').innerHTML=$('toastT').innerHTML='';$('find').value='';$('toast').hidden=true;show()}
+function no(i,m){$(i).textContent=m;$(i).hidden=!m}
+function wait(b,t){var was=b.textContent;b.disabled=true;b.textContent=t;return function(){b.disabled=false;b.textContent=was}}
+function ask(e,btn,er){no(er,'');var end=wait(btn,'Sending');run('sendCode',e,function(){end();mail=e;keep('m',e+'|'+Date.now());$('cd').value='';no('cdErr','');show();$('cd').focus()},function(m){end();no(er,m+'.')})}
+$('mail').addEventListener('submit',function(e){e.preventDefault();var v=$('em').value.trim();if(!/^\S+@\S+\.\S+$/.test(v))return no('emErr','Type your full email address.');ask(v,$('emGo'),'emErr')});
+$('code').addEventListener('submit',function(e){e.preventDefault();if($('cdGo').disabled)return;var v=$('cd').value.replace(/\D/g,'');if(v.length!==6)return no('cdErr','The code has 6 digits.');no('cdErr','');var end=wait($('cdGo'),'Checking');
+run('checkCode',{email:mail,code:v},function(d){end();token=d.token;keep('t',token);mail='';keep('m','');$('cd').value='';opening();show();load()},function(m){end();no('cdErr',m+'.')})});
+$('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('code').requestSubmit()});
+function opening(){$('load').innerHTML='Opening the register<div class="dots"></div>'}
+function load(quiet){run('getData',undefined,function(d){if(busy||!token)return;D=d;if(!me)me=d.me;if(quiet&&cur&&byId(cur))pick=cur;show()},
+function(m){if(!quiet)$('load').innerHTML='The register did not open. '+esc(m)+'.<br><button id="retry" class="btn" style="background:#fff;color:#4d2c85">Try again</button>'})}
+function sheet(){var p=byId(cur);if(!p||$('sheet').open)return;sid=cur;pick=cur;rid=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');var f=p.name.split(' ')[0];
+$('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it go with '+esc(p.name)+'?</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
+'<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button></div>'+
+'<textarea id="note" rows="2" maxlength="1000" placeholder="Add a note (optional)" aria-label="Note, optional"></textarea>'+
+'<div class="tiles">'+[['reached','spoke','Reached','You spoke. Back in 7 days'],['noanswer','miss','No answer','Back on the list tomorrow'],['callback','cal','Call back','Choose the day'],['fulfilled','done','Fulfilled','The pledge is done']].map(function(o){return '<button class="tile" data-out="'+o[0]+'">'+ic(o[1])+'<div><b>'+o[2]+'</b><span>'+o[3]+'</span></div></button>'}).join('')+'</div>'+
+'<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><p class="err" id="err" role="alert" hidden></p></div>';
+via(channel);$('sheet').showModal();$('sheet').focus()}
+function via(c){channel=c;document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
+function err(m){$('err').textContent=m;$('err').hidden=!m}
+function fly(then){var c=document.querySelector('.pc');if(!c)return then();c.style.transform='';c.classList.add('out');setTimeout(then,matchMedia('(prefers-reduced-motion:reduce)').matches?0:200)}
+function save(o,d){if(busy)return;var k=sid,p=byId(k),nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled'}[o],note=$('note').value,b=document.querySelector('[data-out='+o+'] b');
+lock(true);err('');b.textContent='Saving';
+run('saveCall',{state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0});toast(p.name+': '+nm+' saved',r.undo)},
+function(m){lock(false);b.textContent=nm;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
+function setMe(n){n=n.trim();if(!n)return;callers.forEach(function(c){if(c.toLowerCase()===n.replace(/\s/g,'').toLowerCase())n=c});me=n;view='';pick=null;run('setMe',n,function(){},function(){});show()}
+function skip(){skipped[cur]=1;fly(function(){pick=null;show();$('scroll').scrollTop=0})}
+document.addEventListener('click',function(e){
+var t=e.target.closest('button,a');if(!t){if(e.target===$('sheet')&&!busy)$('sheet').close();return}var d=t.dataset;
+if(d.me)setMe(d.me);else if(t.id==='otherGo')setMe($('other').value);
+else if(t.id==='change'){me='';show()}
+else if(d.tab){tab=d.tab;show();$('scroll').scrollTop=0}
+else if(d.view){view=d.view;pick=null;$('find').value='';show();$('scroll').scrollTop=0}
+else if(d.ch){channel=d.ch;out=pick=cur}
+else if(d.via)via(d.via);
+else if(t.id==='openLog')sheet();
+else if(t.id==='shX')$('sheet').close();
+else if(d.out==='callback'){t.classList.add('sel');$('cb').hidden=false;$('cb').scrollIntoView({block:'nearest'})}
+else if(d.out)save(d.out);else if(d.due)save('callback',d.due);
+else if(t.id==='cbGo')$('due').value?save('callback',$('due').value):err('Choose a day first.');
+else if(t.id==='skip')skip();
+else if(t.id==='again'){skipped={};show()}
+else if(d.pick){pick=d.pick;tab='card';show();$('scroll').scrollTop=0}
+else if(t.id==='undo'&&undo){var u=undo;toast('Undoing',null,true);run('undoCall',u,function(x){D=x;pick=u.state+'|'+u.name;delete skipped[pick];tab='card';show();$('scroll').scrollTop=0;toast('Undone')},function(m){toast(m,null,true)})}
+else if(t.id==='retry'){opening();load()}
+else if(t.id==='signOut'){run('signOut',null,function(){},function(){});out0()}
+else if(t.id==='again2')ask(mail,t,'cdErr');
+else if(t.id==='back'){$('em').value=mail;mail='';keep('m','');show()}});
+// Swipe the card left to skip.
+var sx=null,sy,dx=0,el;
+document.addEventListener('pointerdown',function(e){el=e.target.closest('.pc');if(el){sx=e.clientX;sy=e.clientY;dx=0}});
+document.addEventListener('pointermove',function(e){if(sx===null)return;dx=Math.min(0,e.clientX-sx);if(Math.abs(e.clientY-sy)>Math.abs(dx))return;el.style.transform='translateX('+dx+'px) rotate('+dx/40+'deg)'});
+function drop(e){if(sx===null)return;sx=null;if(e.type==='pointerup'&&dx<-90)skip();else{el.style.transition='transform .2s';el.style.transform='';var x=el;setTimeout(function(){x.style.transition=''},220)}}
+document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+$('find').addEventListener('input',function(){drawList(inView())});
+$('other').addEventListener('keydown',function(e){if(e.key==='Enter')setMe(this.value)});
+// Coming back from the phone or WhatsApp opens the result sheet by itself.
+document.addEventListener('visibilitychange',function(){if(document.hidden||!D)return;if(out){cur=out;out=null;sheet()}else if(!busy&&!$('sheet').open)load(true)});
+show();if(token)load();
