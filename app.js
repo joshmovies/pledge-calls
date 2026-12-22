@@ -101,6 +101,8 @@ function comBtn(p){var G=waGroup(p),t=ic('users')+'<span>Add to '+(G.n?esc(G.n)+
 // The reminder is typed into their chat. The caller reads it, changes it if need be, and presses Send.
 function when(d){return fmt(d,d.slice(0,4)===D.today.slice(0,4)?{day:'numeric',month:'long'}:{day:'numeric',month:'long',year:'numeric'})}
 function remText(p){var L=p.pledges.filter(function(x){return x.what}).map(function(x){return {w:x.what.replace(/\s+/g,' ').replace(/[\s.,;]+$/,''),d:x.day}}),a=L[0],t='Hello '+hello(p)+', this is '+me+' from The Pledge. ';
+// Some lines are our own notes about the person ("Needs help with...", "Unclear"), so they must never be quoted back to them.
+if(L.some(function(x){return /^(needs?|requires?|unclear|new convert|makes|made|instructed|wants?|is|has)\b/i.test(x.w)||/\b(his|her|him|their|them|they|he|she)\b|\?/i.test(x.w)}))return t+'I am checking on you since you filled the pledge form. How have you been doing?';
 if(!a)return t+'You made a commitment with us. How far have you gone with it?';
 if(L.length>1)return t+'You made these commitments:\n\n'+L.map(function(x,i){return (i+1)+'. '+x.w+(x.d?' ('+when(x.d)+')':'')}).join('\n')+'\n\nHow far have you gone with them?';
 // Only a line that begins with "To" and speaks of nobody as I or my can join the sentence. Any other is quoted as written.
