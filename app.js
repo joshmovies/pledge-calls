@@ -31,7 +31,7 @@ var d=first(p);return !d?3:d<D.today?1:2}
 // Real pledges come first: 0 something to finish or learn, 1 only a habit, 2 a request for help or an unclear entry. A blank type counts as a pledge.
 function kind(p){return Math.min.apply(null,p.pledges.map(function(x){var t=x.type||'';return /^(Support|Unclear)/.test(t)?2:t==='Habit'?1:0}).concat(p.pledges.length?[]:[2]))}
 // How the cards are sorted. The choice is kept on this phone.
-var SORTS=[['pledge','Real pledges first'],['due','Due date, earliest first'],['new','Never called first'],['ask','Requests for help first'],['name','Name, A to Z']];
+var SORTS=[['pledge','Real pledges first','done'],['due','Earliest due date','cal'],['new','Never called first','phone'],['ask','Requests for help first','spoke'],['name','Name, A to Z','users']];
 function sort(){var o=keep('o');return SORTS.some(function(x){return x[0]===o})?o:'pledge'}
 // Promised call backs and check-ins stay at the top, except when sorting by name. 9 means not due for a call now.
 function turn(p){var g=group(p),o=sort(),k=kind(p);if(g===9)return 9;if(o==='name')return 0;if(g===0||done(p))return -1;return o==='due'?0:o==='new'?(p.last?1:0):o==='ask'?2-k:k}
@@ -275,8 +275,12 @@ el.style.transform='translateX('+dx+'px) rotate('+dx/22+'deg)';el.querySelector(
 function drop(e){if(sx===null)return;sx=null;shift(0);var go=e.type==='pointerup'?dx:0;if(go<-90)return skip();
 el.style.transition='transform .5s cubic-bezier(.2,.9,.25,1.25)';el.style.transform='';el.querySelectorAll('.tag').forEach(function(t){t.style.opacity=0});if(go>90){FX.play('right');sheet()}}
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
-$('sort').innerHTML=SORTS.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('');$('sort').value=sort();
-$('sort').addEventListener('change',function(){keep('o',this.value);pick=null;skipped={};show();$('scroll').scrollTop=0});
+// The small Sort button and its menu.
+function sortUi(open){var o=sort(),b=$('sort'),m=$('sortM'),x=SORTS.filter(function(x){return x[0]===o})[0];b.innerHTML=ic(x[2])+'<span>'+x[1]+'</span><i class="cv" aria-hidden="true"></i>';b.setAttribute('aria-label','Sort by: '+x[1]);b.setAttribute('aria-expanded',!!open);
+if(open)m.innerHTML=SORTS.map(function(x){return '<button role="menuitemradio" data-sort="'+x[0]+'" aria-checked="'+(x[0]===o)+'">'+ic(x[2])+'<span>'+x[1]+'</span></button>'}).join('');m.hidden=!open;if(open)m.querySelector('[aria-checked=true]').focus({preventScroll:true})}
+document.addEventListener('click',function(e){var t=e.target.closest('#sort,[data-sort]');if(t&&t.id==='sort')return sortUi($('sortM').hidden);if(t){keep('o',t.dataset.sort);pick=null;skipped={};FX.play('ok');show();$('scroll').scrollTop=0}if(!$('sortM').hidden)sortUi(false)});
+document.addEventListener('keydown',function(e){if($('sortM').hidden)return;if(e.key==='Escape'){sortUi(false);$('sort').focus()}var L=[].slice.call($('sortM').children),i=L.indexOf(document.activeElement),n=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(n){e.preventDefault();L[(i+n+L.length)%L.length].focus()}});
+sortUi(false);
 $('find').addEventListener('input',function(){drawList(inView())});
 $('other').addEventListener('keydown',function(e){if(e.key==='Enter')setMe(this.value)});
 document.addEventListener('input',function(e){if(e.target.id==='gm'){draft=e.target.value;err('')}});

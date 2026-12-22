@@ -2,7 +2,7 @@
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>Pledge calls</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' blob: data:;manifest-src 'self';connect-src 'self' https://script.google.com https://script.googleusercontent.com;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' blob:;manifest-src 'self';connect-src 'self' https://script.google.com https://script.googleusercontent.com;base-uri 'none';form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pledge calls"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -117,7 +117,14 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 #verse{display:none;margin:auto 0;padding:32px 4px}.vs .t{display:none}.vs #verse{display:block}#verse p{font:500 36px/45px Newsreader,Georgia,serif;letter-spacing:-.5px;color:#fff;text-wrap:pretty;animation:word .9s cubic-bezier(.2,.8,.2,1) both}#verse p.s{font-size:29px;line-height:38px}#verse cite{display:block;font-style:normal;font-weight:600;font-size:16px;line-height:22px;color:var(--ac);margin-top:18px;animation:word .9s .25s cubic-bezier(.2,.8,.2,1) both}
 .win{position:fixed;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;text-align:center;background:#0a0418b8;animation:winin .3s both;transition:opacity .6s}.win.bye{opacity:0}@keyframes winin{from{opacity:0}}.win canvas{position:absolute;inset:0;width:100%;height:100%}.win div{position:relative;padding:24px;animation:word .8s .45s cubic-bezier(.2,.8,.2,1) both}.win b{display:block;font:500 46px/50px Newsreader,Georgia,serif;letter-spacing:-1px;color:#fff}.win span{display:block;margin-top:10px;font-weight:600;font-size:18px;line-height:24px;color:#e6d8ff}
 #st2 h3{font-size:18px;line-height:24px;font-weight:600;margin:18px 0 10px}#st2 .days{margin-top:0}#st2 .ln{display:block;margin:10px auto 0}#st2 .go{width:100%}.tiles[hidden]{display:none}
-.srt{display:flex;align-items:center;gap:10px;margin:8px 20px 0;padding-left:4px;font-size:15px;color:var(--mut)}.srt select{flex:1;min-width:0;min-height:44px;padding:0 36px 0 14px;border:1px solid var(--ln);border-radius:14px;color:#fff;font-family:inherit;font-size:16px;font-weight:600;-webkit-appearance:none;appearance:none;background:#0d062066 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23cdb4ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}.srt option{color:#111;background:#fff}
+.srt{position:relative;z-index:6;display:flex;justify-content:center;margin:2px 20px -8px}
+#sort{position:relative;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 13px 0 11px;font-size:13px;line-height:16px;font-weight:600;color:#fff;z-index:0}
+#sort:before{content:"";position:absolute;inset:7px 0;z-index:-1;border-radius:99px;border:1px solid transparent;background:linear-gradient(100deg,#3b1785,#6a2fc4) padding-box,linear-gradient(100deg,#ffffff30,#e3c8ff,#ffffff30) border-box;box-shadow:0 0 16px #a45cff66,var(--hi);transition:box-shadow .25s}
+#sort[aria-expanded=true]:before{box-shadow:0 0 26px #c48bffb0,var(--hi)}#sort .i{width:15px;height:15px;color:#e3c8ff}
+.cv{width:6px;height:6px;border:solid #e3c8ff;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);transition:transform .3s var(--e);margin-left:2px}[aria-expanded=true] .cv{transform:translateY(1px) rotate(225deg)}
+#sortM{position:absolute;top:44px;left:50%;width:248px;margin-left:-124px;padding:6px;border-radius:20px;border:1px solid #ffffff38;background:linear-gradient(170deg,#3a1880,#1c0b45);box-shadow:0 18px 50px #050112cc,0 0 34px #8a4be066,var(--hi);transform-origin:50% 0;animation:srt .28s var(--e)}#sortM[hidden]{display:none}@keyframes srt{from{opacity:0;transform:translateY(-8px) scale(.9)}}
+#sortM button{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:0 12px;border-radius:14px;font-size:15px;font-weight:500;color:#dccff7;text-align:left}#sortM .i{width:18px;height:18px;color:#b99af0}#sortM [aria-checked=true]{background:linear-gradient(100deg,#8a4be0,#6a2fc4);color:#fff;font-weight:600;box-shadow:var(--hi)}#sortM [aria-checked=true] .i{color:#fff}
+@media (prefers-reduced-motion:reduce){#sortM{animation:none}}
 .gl{display:block;font-weight:600;font-size:15px;margin-top:12px}.gl input{margin-top:6px}
 </style></head><body>
 <div id="scene" aria-hidden="true"><i class="a"></i><i class="b"></i><div id="photos"></div><svg viewBox="0 0 560 400" preserveAspectRatio="none"><defs>
@@ -136,7 +143,7 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 <header class="head"><div><h1 id="ttl"></h1><div class="sub" id="count"></div></div><button class="av" id="change"></button></header>
 <svg id="climb" viewBox="0 0 350 44" role="img"><path class="way" pathLength="100" d="M2 40 58 28 78 33 142 14 156 20 214 24 262 8 280 14 348 3"/><path class="lit" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" d="M2 40 58 28 78 33 142 14 156 20 214 24 262 8 280 14 348 3"/><circle class="p" r="5"/><circle class="d" r="5"/></svg>
 <div class="seg" id="seg" role="group" aria-label="Whose list"></div>
-<label class="srt">Sort by<select id="sort"></select></label>
+<div class="srt"><button id="sort" aria-haspopup="menu"></button><div id="sortM" role="menu" aria-label="Sort by" hidden></div></div>
 <div id="scroll"><section id="card"></section><section id="ppl" hidden><div class="find"><svg class="i"><use href="#search"/></svg><input id="find" type="search" placeholder="Name, state or phone number" aria-label="Search everyone by name, state or phone number"></div><button class="com" id="toGroups"><svg class="i"><use href="#users"/></svg>Message the groups</button><div id="list"></div></section></div>
 <div class="dock" id="dock"></div>
 <nav class="tabs glass"><button data-tab="card"><svg class="i"><use href="#phone"/></svg>Calls</button><button data-tab="ppl"><svg class="i"><use href="#users"/></svg>People</button></nav>
@@ -157,4 +164,4 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 <symbol id="next" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
 <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
 </defs></svg>
-<script src="config.js?v=4"></script><script src="fx.js?v=18"></script><script src="app.js?v=18"></script></body></html>
+<script src="config.js?v=4"></script><script src="fx.js?v=19"></script><script src="app.js?v=19"></script></body></html>
