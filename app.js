@@ -50,7 +50,7 @@ var td=p.last&&p.last.day===D.today,t=p.phones[0];
 $('card').innerHTML=(td?'<p class="warn">'+ic('alert')+'<span>Already contacted today by '+esc(p.last.by||'someone')+'.</span></p>':'')+
 '<div class="deck '+(q>1?'n2 ':'')+(q>2?'n3':'')+'"><article class="pc glass'+(was&&was!==cur?' in':'')+'"><span class="tag sk">Skip</span><span class="tag lg">Log it</span><h2>'+esc(p.name)+'</h2><div class="st">'+esc(p.state)+'</div>'+
 p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(late(x.day)?' late':'')+'">'+ic('cal')+due(x.day)+'</span>'}).join('')+'</article></div>'+
-'<div class="hist">'+lastLine(p)+(p.last&&p.last.note?'<br><q>'+esc(p.last.note)+'</q>':'')+(p.notes?'<br>Register note: '+esc(p.notes):'')+'</div>'+
+'<div class="row"><div class="hist">'+lastLine(p)+(p.last&&p.last.note?'<br><q>'+esc(p.last.note)+'</q>':'')+(p.notes?'<br>Register note: '+esc(p.notes):'')+'</div>'+comBtn(p)+'</div>'+
 p.phones.slice(1).map(function(x){return '<div class="more"><a data-ch="Call" href="tel:'+x+'">Call '+sp(x)+'</a><a data-ch="WhatsApp" target="_blank" rel="noopener" href="https://wa.me/234'+x.slice(1)+'">WhatsApp</a></div>'}).join('')+
 '<div class="foot"><button class="skip" id="skip">Skip for now'+ic('next')+'</button><span>Or swipe: left skips, right logs</span></div>';
 $('dock').innerHTML=(t?'<a data-ch="WhatsApp" target="_blank" rel="noopener" href="https://wa.me/234'+t.slice(1)+'">'+ic('wa')+'WhatsApp</a><a class="call" data-ch="Call" href="tel:'+t+'">'+ic('phone')+'<span>Call<small>'+sp(t)+'</small></span></a>':'<p class="warn" style="grid-column:1/3;margin:0;align-items:center">'+ic('alert')+'<span>No working phone number in the register.</span></p>')+
@@ -73,7 +73,7 @@ fetch(API,{method:'POST',redirect:'follow',credentials:'omit',cache:'no-store',s
 .then(function(r){return r.json()}).then(function(r){clearTimeout(t);return r},function(){clearTimeout(t);return {error:'No connection'}})
 .then(function(r){if(r.ok)return ok(r.data);if(r.signin){if(used&&used===token)out0();return}bad((r.error||'No connection').replace(/\.$/,''))})}
 // Back to the sign-in screen, with everything from the register cleared off the page.
-function out0(){token='';keep('t','');D=null;me='';view='';pick=cur=out=undo=null;skipped={};lock(false);tab='card';if($('sheet').open)$('sheet').close();$('sheet').innerHTML=$('card').innerHTML=$('list').innerHTML=$('dock').innerHTML=$('toastT').innerHTML='';$('find').value='';$('toast').hidden=true;show()}
+function out0(){shown=false;joined={};$('photos').innerHTML='';$('photos').classList.remove('on');token='';keep('t','');D=null;me='';view='';pick=cur=out=undo=null;skipped={};lock(false);tab='card';if($('sheet').open)$('sheet').close();$('sheet').innerHTML=$('card').innerHTML=$('list').innerHTML=$('dock').innerHTML=$('toastT').innerHTML='';$('find').value='';$('toast').hidden=true;show()}
 function no(i,m){$(i).textContent=m;$(i).hidden=!m}
 function wait(b,t){var was=b.textContent;b.disabled=true;b.textContent=t;return function(){b.disabled=false;b.textContent=was}}
 function ask(e,btn,er){no(er,'');var end=wait(btn,'Sending');run('sendCode',e,function(){end();mail=e;keep('m',e+'|'+Date.now());$('cd').value='';no('cdErr','');show();$('cd').focus()},function(m){end();no(er,m+'.')})}
@@ -82,12 +82,24 @@ $('code').addEventListener('submit',function(e){e.preventDefault();if($('cdGo').
 run('checkCode',{email:mail,code:v},function(d){end();token=d.token;keep('t',token);mail='';keep('m','');$('cd').value='';opening();show();load()},function(m){end();no('cdErr',m+'.')})});
 $('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('code').requestSubmit()});
 function opening(){$('load').innerHTML='Opening the register<div class="dots"></div>'}
-function load(quiet){run('getData',undefined,function(d){if(busy||!token)return;D=d;if(!me)me=d.me;if(quiet&&cur&&byId(cur))pick=cur;show()},
+function load(quiet){run('getData',undefined,function(d){if(busy||!token)return;D=d;photos();if(!me)me=d.me;if(quiet&&cur&&byId(cur))pick=cur;show()},
 function(m){if(!quiet)$('load').innerHTML='The register did not open. '+esc(m)+'.<br><button id="retry" class="btn" >Try again</button>'})}
+// The team photos are stored locked. The key only comes with the register, after sign-in.
+var shown=false;function photos(){if(shown||!D.photoKey||!crypto.subtle)return;shown=true;
+var raw=Uint8Array.from(atob(D.photoKey.replace(/-/g,'+').replace(/_/g,'/')),function(c){return c.charCodeAt(0)});
+crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']).then(function(k){return Promise.all([1,2,3].map(function(n){return fetch('p'+n+'.bin').then(function(r){return r.arrayBuffer()}).then(function(b){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))})}))})
+.then(function(L){if(!token)return;L.forEach(function(b,n){var m=new Image();m.alt='';m.style.setProperty('--t',['19%','-6%','20%'][n]);m.style.animationDelay=n*9+'s';m.src=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}));$('photos').appendChild(m)});$('photos').classList.add('on')}).catch(function(){shown=false})}
+// WhatsApp lets nobody be added without tapping Join, so this opens their chat with the link typed in, ready to send.
+function hello(p){var w=p.name.split(' ');return w.length>1&&/^(pst|pastor|rev|reverend|evang|evangelist|apostle|prophet|bishop|deacon|deaconess|elder|mr|mrs|miss|ms|dr|engr|barr|bro|brother|sis|sister|min|minister)\.?$/i.test(w[0])?p.name:w[0]}
+function comLink(p){return 'https://wa.me/234'+p.phones[0].slice(1)+'?text='+encodeURIComponent('Hello '+hello(p)+', this is '+me+' from The Pledge. Here is the link to our WhatsApp community: '+D.community+'\n\nTap it, then tap Join.')}
+function comBtn(p){return !p.phones[0]?'':D.community?'<a class="com" style="text-decoration:none" data-com="1" target="_blank" rel="noopener" href="'+esc(comLink(p))+'">'+ic('users')+'Add to community</a>':'<button class="com" data-com="0">'+ic('users')+'Add to community</button>'}
+var joined={};
+function linkSheet(){$('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">Paste your community link</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div><p style="color:var(--mut);margin-bottom:12px">In WhatsApp, open the community, tap its name, then Invite, then Copy link. You do this once for everyone.</p><input id="comIn" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://chat.whatsapp.com/..." value="'+esc(D.community||'')+'" aria-label="Community link"><p class="err" id="err" role="alert" hidden></p><button class="go" id="comGo">Save link</button></div>';if(!$('sheet').open)$('sheet').showModal()}
+function saveLink(){var end=wait($('comGo'),'Saving');err('');run('setLink',$('comIn').value.trim(),function(l){end();D.community=l;$('sheet').close();show();toast('Community link saved')},function(m){end();err(m+'.')})}
 function sheet(){var p=byId(cur);if(!p||$('sheet').open)return;sid=cur;pick=cur;rid=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');var f=p.name.split(' ')[0];
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it go with '+esc(p.name)+'?</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
 '<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button></div>'+
-'<textarea id="note" rows="2" maxlength="1000" placeholder="Add a note (optional)" aria-label="Note, optional"></textarea>'+
+'<textarea id="note" rows="2" maxlength="1000" placeholder="Add a note (optional)" aria-label="Note, optional">'+(joined[cur]?'Community link sent. ':'')+'</textarea>'+comBtn(p)+
 '<div class="tiles">'+[['reached','spoke','Reached','You spoke. Back in 7 days'],['noanswer','miss','No answer','Back on the list tomorrow'],['callback','cal','Call back','Choose the day'],['fulfilled','done','Fulfilled','The pledge is done']].map(function(o){return '<button class="tile" data-out="'+o[0]+'">'+ic(o[1])+'<div><b>'+o[2]+'</b><span>'+o[3]+'</span></div></button>'}).join('')+'</div>'+
 '<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><p class="err" id="err" role="alert" hidden></p></div>';
 via(channel);$('sheet').showModal();$('sheet').focus()}
@@ -107,6 +119,9 @@ else if(t.id==='change'){me='';show()}
 else if(d.tab){tab=d.tab;show();$('scroll').scrollTop=0}
 else if(d.view){view=d.view;pick=null;$('find').value='';show();$('scroll').scrollTop=0}
 else if(d.ch){channel=d.ch;out=pick=cur}
+else if(d.com==='1'){joined[cur]=1;if($('sheet').open){var N=$('note');if(N.value.indexOf('Community link sent')<0)N.value=(N.value?N.value+' ':'')+'Community link sent. '}else{channel='WhatsApp';out=pick=cur}}
+else if(d.com||t.id==='setCom')linkSheet();
+else if(t.id==='comGo')saveLink();
 else if(d.via)via(d.via);
 else if(t.id==='openLog')sheet();
 else if(t.id==='shX')$('sheet').close();
