@@ -15,9 +15,14 @@ function ago(d){var n=days(D.today,d);return n<=0?'today':n===1?'yesterday':n+' 
 function plural(n,w){return n+' '+w+(n===1?'':'s')}
 function done(p){return p.status==='Fulfilled'||(p.last&&p.last.status==='Fulfilled')}
 function first(p){var a=p.pledges.map(function(x){return x.day}).filter(Boolean).sort();return a[0]||''}
+// 30 days after a pledge is fulfilled the person comes back once.
+function checkIn(p){var l=p.last;return !!(l&&l.status==='Fulfilled'&&l.next==='Check in'&&l.due&&l.due<=D.today)}
+// Pledges were taken months before the calls began, so nobody is late until someone has spoken to them.
+function fresh1(p){return !p.last||p.last.status==='No answer'}
+function habit(p){return p.pledges.some(function(x){return /^Habit/.test(x.type||'')})}
 // Lower number is called sooner. 9 means not due for a call now.
 function group(p){
-if(done(p))return 9;var l=p.last,n=l?days(D.today,l.day):999;
+if(done(p))return checkIn(p)?1:9;var l=p.last,n=l?days(D.today,l.day):999;
 if(l&&l.status==='Call back'&&l.due)return l.due<=D.today&&n>0?0:9;
 if(l&&(l.status==='No answer'||l.status==='Call back')?n<1:n<7)return 9;
 var d=first(p);return !d?3:d<D.today?1:2}
@@ -48,7 +53,7 @@ if(!p){$('card').innerHTML='<div class="none"><svg class="art" viewBox="0 0 190 
 var td=p.last&&p.last.day===D.today,t=p.phones[0];
 $('card').innerHTML=(td?'<p class="warn">'+ic('alert')+'<span>Already contacted today by '+esc(p.last.by||'someone')+'.</span></p>':'')+
 '<div class="deck '+(q>1?'n2 ':'')+(q>2?'n3':'')+'"><article class="pc glass'+(was&&was!==cur?' in':'')+'"><span class="tag sk">Skip</span><span class="tag lg">Log it</span><h2>'+esc(p.name)+'</h2><div class="st">'+esc(p.state)+'</div>'+
-p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(late(x.day)&&!done(p)?' late':'')+'">'+(done(p)?ic('done')+'Fulfilled':ic('cal')+due(x.day))+'</span>'}).join('')+'</article></div>'+
+p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(checkIn(p)||late(x.day)&&!done(p)&&!fresh1(p)?' late':'')+'">'+(checkIn(p)?ic('cal')+'Fulfilled '+nice(p.last.day)+'. Check in':done(p)?ic('done')+'Fulfilled':ic('cal')+(late(x.day)&&fresh1(p)?'Pledged for '+nice(x.day):due(x.day)))+'</span>'}).join('')+'</article></div>'+
 '<div class="row"><div class="hist">'+lastLine(p)+(p.last&&p.last.note?'<br><q>'+esc(p.last.note)+'</q>':'')+(p.notes?'<br>Register note: '+esc(p.notes):'')+'</div><button class="skip" id="skip">Skip'+ic('next')+'</button></div>'+
 p.phones.slice(1).map(function(x){return '<div class="more"><a data-ch="Call" href="tel:'+x+'">Call '+sp(x)+'</a><a data-ch="WhatsApp" '+wa(x)+'>WhatsApp</a></div>'}).join('');
 $('dock').innerHTML=(t?'<button id="waGo">'+ic('wa')+'WhatsApp</button><a class="call" data-ch="Call" href="tel:'+t+'">'+ic('phone')+'<span>Call<small>'+sp(t)+'</small></span></a>':'<p class="warn" style="grid-column:1/3;margin:0;align-items:center">'+ic('alert')+'<span>No working phone number in the register.</span></p>')+
@@ -57,14 +62,16 @@ $('dock').innerHTML=(t?'<button id="waGo">'+ic('wa')+'WhatsApp</button><a class=
 var PHONE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 function wa(n,m){var q=m?'text='+encodeURIComponent(m):'';n='234'+n.slice(1);return PHONE?'href="'+esc('whatsapp://send?phone='+n+(q?'&'+q:''))+'"':'target="_blank" rel="noopener" href="'+esc('https://wa.me/'+n+(q?'?'+q:''))+'"'}
 function sp(t){return t.replace(/(\d{4})(\d{3})(\d{4})/,'$1 $2 $3')}
-function row(p){var d=first(p),g=group(p),n=d?days(D.today,d):0,l=p.last,r=done(p)?['ok','Fulfilled']:g===9&&l&&l.status==='Call back'&&l.due?['','Call back<br>'+fmt(l.due,{day:'numeric',month:'short'})]:g===9?['',esc(l.status==='No answer'?'No answer':'Contacted')+'<br>'+ago(l.day)]:!d?['','No date']:n>0?['late',plural(n,'day')+'<br>overdue']:n===0?['late','Today']:['',fmt(d,d.slice(0,4)===D.today.slice(0,4)?{day:'numeric',month:'short'}:{month:'short',year:'numeric'})];
-return '<li><button data-pick="'+esc(id(p))+'"><b>'+esc(p.name)+'</b><span class="v">'+esc(p.state)+': '+esc(p.pledges[0].what||'no commitment written')+'</span><span class="r '+r[0]+'">'+r[1]+'</span></button></li>'}
+function row(p){var d=first(p),g=group(p),n=d?days(D.today,d):0,l=p.last,r=p.last&&p.last.day===D.today?[done(p)?'ok':'',esc(p.last.status==='Contacted'?'Reached':p.last.status)+(p.last.at?'<br>'+new Date(p.last.at).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}):'')]:checkIn(p)?['late','Check in']:done(p)?['ok','Fulfilled']:g===9&&l&&l.status==='Call back'&&l.due?['','Call back<br>'+fmt(l.due,{day:'numeric',month:'short'})]:g===9?['',esc(l.status==='No answer'?'No answer':'Contacted')+'<br>'+ago(l.day)]:!d?['','No date']:n>0&&fresh1(p)?['','First call']:n>0?['late',plural(n,'day')+'<br>overdue']:n===0?['late','Today']:['',fmt(d,d.slice(0,4)===D.today.slice(0,4)?{day:'numeric',month:'short'}:{month:'short',year:'numeric'})];
+return '<li><button data-pick="'+esc(id(p))+'"><b>'+esc(p.name)+'</b><span class="v">'+(p.last&&p.last.day===D.today&&p.phones[0]?sp(p.phones[0])+', '+esc(p.state):esc(p.state)+': '+esc(p.pledges[0].what||'no commitment written'))+'</span><span class="r '+r[0]+'">'+r[1]+'</span></button></li>'}
 function drawList(L){
 var q=$('find').value.trim().toLowerCase();
-if(q){var R=D.people.filter(function(p){return (p.name+' '+p.state).toLowerCase().indexOf(q)>=0}).sort(order);
-$('list').innerHTML=sec(R.length?'Found across every list':'No one by that name',R);return}
-var G=[[],[],[],[]];L.forEach(function(p){var g=group(p);G[g===9?3:g<2?0:g===2?1:2].push(p)});
-$('list').innerHTML=['Overdue','Coming up','No date yet','Contacted'].map(function(h,i){return G[i].length?sec(h,G[i]):''}).join('')}
+if(q){var R=D.people.filter(function(p){var t=q.replace(/\D/g,'').replace(/^234/,'0');return (p.name+' '+p.state).toLowerCase().indexOf(q)>=0||t.length>2&&p.phones.some(function(x){return x.indexOf(t)>=0})}).sort(order);
+$('list').innerHTML=sec(R.length?'Found across every list':'No one by that name or number',R);return}
+// Today's calls stay on top, whoever's list they are on, so a missed call that rings back is easy to find.
+var T=D.people.filter(function(p){return p.last&&p.last.day===D.today}).sort(function(a,b){return b.last.at-a.last.at}),G=[[],[],[],[],[]];
+L.forEach(function(p){if(T.indexOf(p)>=0)return;var g=group(p);G[g===9?4:g===3?3:g===2?2:g===1&&!done(p)&&fresh1(p)?1:0].push(p)});
+$('list').innerHTML=(T.length?sec('Called today',T):'')+['Do these first','First calls, date has passed','Coming up','No date yet','Contacted'].map(function(h,i){return G[i].length?sec(h,G[i]):''}).join('')}
 function sec(h,R){return '<h2 class="gh">'+h+'<span>'+(R.length||'')+'</span></h2>'+(R.length?'<ul class="grp">'+R.map(row).join('')+'</ul>':'')}
 function toast(t,u,keep,more){undo=u||null;$('toastX').innerHTML=more||'';$('toastT').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);if(!keep)timer=setTimeout(function(){$('toast').hidden=true},more?25000:u?9000:5000)}
 function lock(b){busy=b;document.querySelectorAll('#sheet button,#sheet textarea').forEach(function(x){x.disabled=b})}
@@ -162,10 +169,11 @@ if(L.length>1)return t+'You made these commitments:\n\n'+L.map(function(x,i){ret
 var j=/^to\s/i.test(a.w)&&!/\b(i|i'm|my|me|mine|myself|we|our|us)\b/i.test(a.w)&&!/[.!?;:]/.test(a.w),n=a.d?days(D.today,a.d):0;
 t+=j?'You made a commitment to '+a.w.slice(3).trim():'You made this commitment: "'+a.w+'"';
 return t+(!a.d?'. When do you hope to finish it?':(j?', and your':'. Your')+' date '+(n>0?'was '+when(a.d):n===0?'is today, '+when(a.d):'is '+when(a.d))+'. How far have you gone with it?')}
+function checkText(p){return 'Hello '+hello(p)+', this is '+me+' from The Pledge. You told us that you fulfilled your pledge, and we thank God for that. Are you still going? And what is your next pledge?'}
 // Everything that goes through WhatsApp sits behind the one WhatsApp button.
 function waSheet(){var p=byId(cur);if(!p||!p.phones[0])return;var G=waGroup(p),g=G.n?esc(G.n)+' group':'community';function row(a,i,h,t){return a+' class="opt">'+ic(i)+'<span><b>'+h+'</b><small>'+t+'</small></span>'}
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">WhatsApp '+esc(p.name)+'</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
-(done(p)?'':row('<a data-rem="1" '+wa(p.phones[0],remText(p)),'cal','Send a reminder',esc(remText(p)))+'</a>')+
+(checkIn(p)?row('<a data-rem="1" '+wa(p.phones[0],checkText(p)),'cal','Send a check-in',esc(checkText(p)))+'</a>':done(p)?'':row('<a data-rem="1" '+wa(p.phones[0],remText(p)),'cal','Send a reminder',esc(remText(p)))+'</a>')+
 (G.l?row('<a data-com="1" '+comLink(p,G),'users','Send the '+g+' link','They tap it, then tap Join')+'</a>':row('<button data-com="0"','users','Send the '+g+' link','No link saved yet. Tap to add it')+'</button>')+
 row('<a data-ch="WhatsApp" '+wa(p.phones[0]),'wa','Just open the chat','Write your own message')+'</a></div>';if(!$('sheet').open)$('sheet').showModal()}
 // One message for the groups. WhatsApp itself asks which chats it should go to.
@@ -178,7 +186,7 @@ var joined={},reminded={};
 // Straight after a good call, offer the group link if it has not gone out yet. The call is already logged, so nothing more is asked.
 function askLink(p,k,note){var G=waGroup(p);return !p.phones[0]||!G.l||joined[k]||/WhatsApp invite sent/.test(note+(p.last?p.last.note:''))?'':'<a id="lateLink" data-k="'+esc(k)+'" '+comLink(p,G)+'>Send group link</a>'}
 // Someone fulfilled stays fulfilled: a message to them must not lead to a new result.
-function away(){pick=cur;if(!done(byId(cur)))out=cur}
+function away(){var p=byId(cur);pick=cur;if(!done(p)||checkIn(p))out=cur}
 function sentNote(k){return (joined[k]?'WhatsApp invite sent. ':'')+(reminded[k]?'Reminder sent. ':'')}
 function linkSheet(){var L=D.links||{},N=[];(D.states||[]).concat(Object.keys(L),D.people.map(function(p){return p.home})).forEach(function(n){if(n&&n!=='*'&&n!=='Other States'&&!N.some(function(x){return x.toLowerCase()===n.toLowerCase()}))N.push(n)});
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">WhatsApp group links</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div><p style="color:var(--mut);margin-bottom:4px">In WhatsApp, open the group, tap its name, then Invite to group via link, then Copy link. You do this once for everyone.</p>'+N.concat('*').map(function(n){return '<label class="gl">'+(n==='*'?'Everyone else (community link)':esc(n))+'<input data-link="'+esc(n)+'" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://chat.whatsapp.com/..." value="'+esc(L[n]||'')+'"></label>'}).join('')+'<p class="err" id="err" role="alert" hidden></p><button class="go" id="comGo">Save links</button></div>';if(!$('sheet').open)$('sheet').showModal()}
@@ -187,16 +195,25 @@ function sheet(){var p=byId(cur);if(!p||$('sheet').open)return;sid=cur;pick=cur;
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it go with '+esc(p.name)+'?</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
 '<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button></div>'+
 '<textarea id="note" rows="2" maxlength="1000" placeholder="Add a note (optional)" aria-label="Note, optional">'+sentNote(cur)+'</textarea>'+
-'<div class="tiles">'+[['reached','spoke','Reached','You spoke. Back in 7 days'],['noanswer','miss','No answer','Back on the list tomorrow'],['callback','cal','Call back','Choose the day'],['fulfilled','done','Fulfilled','The pledge is done']].map(function(o){return '<button class="tile" data-out="'+o[0]+'">'+ic(o[1])+'<div><b>'+o[2]+'</b><span>'+o[3]+'</span></div></button>'}).join('')+'</div>'+
-'<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><p class="err" id="err" role="alert" hidden></p></div>';
+'<div class="tiles">'+(checkIn(p)?[['checked','done','Still going','Add their next pledge'],['stopped','miss','They stopped','Back on the list'],['notyet','miss','No answer','Try again tomorrow'],['callback','cal','Call back','Choose the day']]:[['reached','spoke','Reached','You spoke. Not done yet'],['noanswer','miss','No answer','Back on the list tomorrow'],['callback','cal','Call back','Choose the day'],['fulfilled','done','Fulfilled','The pledge is done']]).map(function(o){return '<button class="tile" data-out="'+o[0]+'">'+ic(o[1])+'<div><b>'+o[2]+'</b><span>'+o[3]+'</span></div></button>'}).join('')+'</div>'+
+'<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><div id="st2" hidden></div><p class="err" id="err" role="alert" hidden></p></div>';
 via(channel);$('sheet').showModal();$('sheet').focus()}
+// Second step for some results: a new date, how long a habit has held, the testimony, or the next pledge.
+function chips(L,a){return '<div class="days">'+L.map(function(n){return '<button data-'+a+'="'+plus(n)+'">'+({14:'2 weeks',30:'1 month',90:'3 months'})[n]+'<small>'+fmt(plus(n),{day:'numeric',month:'short',year:'numeric'})+'</small></button>'}).join('')+'</div>'}
+function step(h){var s=$('st2');err('');s.innerHTML=h;s.hidden=false;document.querySelector('.tiles').hidden=true;$('cb').hidden=true;s.scrollIntoView({block:'nearest'})}
+function askDate(p){step('<h3>When will they get it done now?</h3>'+chips([14,30,90],'nd')+'<div class="pick"><label>Another day<input type="date" id="nd" min="'+D.today+'"></label><button id="ndGo">Save</button></div><button class="ln" data-nd="">'+(first(p)?'Keep the old date':'No date yet')+'</button>')}
+function askHabit(){step('<h3>This is a habit. How long have they kept it up?</h3><button class="opt" id="hYes">'+ic('done')+'<span><b>30 days or more</b><small>It counts as fulfilled</small></span></button><button class="opt" data-due="'+plus(30)+'">'+ic('cal')+'<span><b>Less than 30 days</b><small>Saves as a call back on '+nice(plus(30))+'</small></span></button>')}
+function askStory(){step('<h3>What is their testimony?</h3><textarea id="story" rows="4" maxlength="2000" placeholder="1 or 2 lines is enough. You can leave it blank." aria-label="Their testimony">'+esc($('note').value.replace(/(WhatsApp invite|Reminder) sent\. /g,''))+'</textarea><button class="go" id="stGo">Save as fulfilled</button>')}
+function askNext(){step('<h3>What is their next pledge?</h3><textarea id="nx" rows="2" maxlength="500" placeholder="Leave it blank if they have none" aria-label="Their next pledge"></textarea><div class="pick"><label>By when<input type="date" id="nxd" min="'+D.today+'"></label></div><button class="go" id="nxGo">Save</button>')}
+function pickOut(o){var p=byId(sid),d=first(p);
+if(o==='reached'&&(!d||d<=D.today)||o==='stopped')askDate(p);else if(o==='fulfilled')habit(p)?askHabit():askStory();else if(o==='checked')askNext();else if(o==='notyet'){$('note').value=('No answer. '+$('note').value).trim();save('later',plus(1))}else save(o)}
 function via(c){channel=c;var s=document.querySelector('.sh .seg');if(s){s.style.setProperty('--n',2);s.style.setProperty('--i',c==='Call'?0:1)}document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
 function err(m){if(m)FX.play('err');$('err').textContent=m;$('err').hidden=!m}
 function fly(then,up){var c=document.querySelector('.pc');if(!c)return then();c.style.transform='';c.style.transition='';void c.offsetWidth;c.classList.add('out');if(up)c.classList.add('up');setTimeout(then,matchMedia('(prefers-reduced-motion:reduce)').matches?0:280)}
-function save(o,d){if(busy)return;var k=sid,p=byId(k),nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled'}[o],note=$('note').value,b=document.querySelector('[data-out='+o+'] b');
+function save(o,d,more){if(busy)return;var k=sid,p=byId(k),was=checkIn(p);if(was&&o==='callback')o='later';var nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled',checked:'Check-in',later:'Check in again'}[o],note=$('note').value,b=document.querySelector('#st2:not([hidden]) .go,#st2:not([hidden]) h3')||document.querySelector('[data-out='+(o==='later'?'callback':o)+'] b'),bt=b.textContent,q={state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid};for(var i in more||{})q[i]=more[i];
 lock(true);err('');b.textContent='Saving';
-run('saveCall',{state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(o==='fulfilled')FX.fireworks('Pledge fulfilled',p.name);else FX.play(o);toast(p.name+': '+nm+' saved',r.undo,false,o==='reached'||o==='fulfilled'?askLink(p,k,note):'')},
-function(m){lock(false);b.textContent=nm;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
+run('saveCall',q,function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(o==='fulfilled')FX.fireworks('Pledge fulfilled',p.name);else FX.play(o==='checked'?'reached':o==='later'?'callback':o);toast(p.name+': '+nm+' saved',r.undo,false,o==='reached'||o==='fulfilled'?askLink(p,k,note):'')},
+function(m){lock(false);b.textContent=bt;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
 function setMe(n){n=n.trim();if(!n)return;callers.forEach(function(c){if(c.toLowerCase()===n.replace(/\s/g,'').toLowerCase())n=c});me=n;view='';pick=null;run('setMe',n,function(){},function(){});show()}
 // Kept on this phone. The ring/silent switch on the side of an iPhone also silences the app.
 function sound(){var off=keep('s')==='off';FX.mute(off);$('snd').textContent=off?'Turn sounds on':'Turn sounds off'}
@@ -222,7 +239,10 @@ else if(d.via)via(d.via);
 else if(t.id==='openLog')sheet();
 else if(t.id==='shX')$('sheet').close();
 else if(d.out==='callback'){t.classList.add('sel');$('cb').hidden=false;$('cb').scrollIntoView({block:'nearest'})}
-else if(d.out)save(d.out);else if(d.due)save('callback',d.due);
+else if(d.out)pickOut(d.out);else if(d.due)save('callback',d.due);
+else if(d.nd!==undefined)save('reached','',{newDay:d.nd});else if(t.id==='ndGo')$('nd').value?save('reached','',{newDay:$('nd').value}):err('Choose a day first.');
+else if(t.id==='hYes')askStory();else if(t.id==='stGo')save('fulfilled','',{testimony:$('story').value});
+else if(t.id==='nxGo')$('nxd').value&&!$('nx').value.trim()?err('Type the next pledge too.'):save('checked','',{nextWhat:$('nx').value,nextDay:$('nxd').value});
 else if(t.id==='cbGo')$('due').value?save('callback',$('due').value):err('Choose a day first.');
 else if(t.id==='skip')skip();
 else if(t.id==='again'){skipped={};show()}
