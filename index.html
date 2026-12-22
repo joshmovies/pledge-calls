@@ -101,7 +101,7 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 .pick{display:flex;gap:8px;margin-top:10px;align-items:end}.pick label{flex:1;font-size:14px;line-height:20px;color:var(--mut)}.pick button{min-height:48px;padding:0 18px;border:1px solid var(--ln);border-radius:16px;background:var(--g2);font-weight:600}
 .err{color:var(--bad);font-weight:600;font-size:15px;line-height:20px;margin-top:12px}
 #toast{position:fixed;left:20px;right:20px;top:calc(12px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#fff;color:var(--on);border-radius:18px;padding:6px 8px 6px 18px;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:15px;line-height:20px;z-index:9;box-shadow:0 14px 44px #0702158c;animation:drop .45s var(--e)}@keyframes drop{from{transform:translateY(-120px)}}
-#toast button{min-height:44px;padding:0 14px;font-weight:700;color:#5a24b8;text-decoration:underline;text-underline-offset:3px}
+#toastT{flex:1}#toastX:empty{display:none}#toast a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#5a24b8;color:#fff;text-decoration:none;font-weight:700;white-space:nowrap}#toast button{min-height:44px;padding:0 10px;font-weight:700;color:#5a24b8;text-decoration:underline;text-underline-offset:3px}
 #start{position:fixed;inset:0;overflow:auto}.st0{min-height:100%;max-width:480px;margin:auto;padding:calc(36px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
 .st0 .w{font-weight:700;font-size:18px;padding:0 4px}.st0 .t{font:500 58px/58px Newsreader,Georgia,serif;letter-spacing:-1.4px;margin:auto 0;padding:32px 4px}
 .t span{display:block;animation:word .9s cubic-bezier(.2,.8,.2,1) both}.t span:nth-child(2){animation-delay:.16s}.t span:nth-child(3){animation-delay:.32s}@keyframes word{from{transform:translateY(28px);opacity:0;filter:blur(8px)}}
@@ -139,7 +139,7 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 <nav class="tabs glass"><button data-tab="card"><svg class="i"><use href="#phone"/></svg>Calls</button><button data-tab="ppl"><svg class="i"><use href="#users"/></svg>People</button></nav>
 </div>
 <dialog id="sheet" class="glass" aria-labelledby="shT"></dialog>
-<div id="toast" role="status" hidden><span id="toastT"></span><button id="undo" hidden>Undo</button></div>
+<div id="toast" role="status" hidden><span id="toastT"></span><span id="toastX"></span><button id="undo" hidden>Undo</button></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
 <symbol id="wa" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
@@ -154,4 +154,4 @@ textarea,.sh input{width:100%;border:1px solid var(--ln);border-radius:16px;back
 <symbol id="next" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
 <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
 </defs></svg>
-<script src="config.js?v=4"></script><script src="fx.js?v=11"></script><script src="app.js?v=11"></script></body></html>
+<script src="config.js?v=4"></script><script src="fx.js?v=12"></script><script src="app.js?v=12"></script></body></html>

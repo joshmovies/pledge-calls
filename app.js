@@ -48,7 +48,7 @@ if(!p){$('card').innerHTML='<div class="none"><svg class="art" viewBox="0 0 190 
 var td=p.last&&p.last.day===D.today,t=p.phones[0];
 $('card').innerHTML=(td?'<p class="warn">'+ic('alert')+'<span>Already contacted today by '+esc(p.last.by||'someone')+'.</span></p>':'')+
 '<div class="deck '+(q>1?'n2 ':'')+(q>2?'n3':'')+'"><article class="pc glass'+(was&&was!==cur?' in':'')+'"><span class="tag sk">Skip</span><span class="tag lg">Log it</span><h2>'+esc(p.name)+'</h2><div class="st">'+esc(p.state)+'</div>'+
-p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(late(x.day)?' late':'')+'">'+ic('cal')+due(x.day)+'</span>'}).join('')+'</article></div>'+
+p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(late(x.day)&&!done(p)?' late':'')+'">'+(done(p)?ic('done')+'Fulfilled':ic('cal')+due(x.day))+'</span>'}).join('')+'</article></div>'+
 '<div class="row"><div class="hist">'+lastLine(p)+(p.last&&p.last.note?'<br><q>'+esc(p.last.note)+'</q>':'')+(p.notes?'<br>Register note: '+esc(p.notes):'')+'</div><button class="skip" id="skip">Skip'+ic('next')+'</button></div>'+
 p.phones.slice(1).map(function(x){return '<div class="more"><a data-ch="Call" href="tel:'+x+'">Call '+sp(x)+'</a><a data-ch="WhatsApp" '+wa(x)+'>WhatsApp</a></div>'}).join('');
 $('dock').innerHTML=(t?'<button id="waGo">'+ic('wa')+'WhatsApp</button><a class="call" data-ch="Call" href="tel:'+t+'">'+ic('phone')+'<span>Call<small>'+sp(t)+'</small></span></a>':'<p class="warn" style="grid-column:1/3;margin:0;align-items:center">'+ic('alert')+'<span>No working phone number in the register.</span></p>')+
@@ -66,7 +66,7 @@ $('list').innerHTML=sec(R.length?'Found across every list':'No one by that name'
 var G=[[],[],[],[]];L.forEach(function(p){var g=group(p);G[g===9?3:g<2?0:g===2?1:2].push(p)});
 $('list').innerHTML=['Overdue','Coming up','No date yet','Contacted'].map(function(h,i){return G[i].length?sec(h,G[i]):''}).join('')}
 function sec(h,R){return '<h2 class="gh">'+h+'<span>'+(R.length||'')+'</span></h2>'+(R.length?'<ul class="grp">'+R.map(row).join('')+'</ul>':'')}
-function toast(t,u,keep){undo=u||null;$('toastT').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);if(!keep)timer=setTimeout(function(){$('toast').hidden=true},u?9000:5000)}
+function toast(t,u,keep,more){undo=u||null;$('toastX').innerHTML=more||'';$('toastT').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(timer);if(!keep)timer=setTimeout(function(){$('toast').hidden=true},more?25000:u?9000:5000)}
 function lock(b){busy=b;document.querySelectorAll('#sheet button,#sheet textarea').forEach(function(x){x.disabled=b})}
 function run(fn,arg,ok,bad){
 var used=token,ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},45000);
@@ -175,6 +175,10 @@ function groupSheet(){var N=Object.keys(D.links||{}).map(function(k){return k===
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">Message the groups</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div><p style="color:var(--mut);margin-bottom:10px">Write it once. WhatsApp opens next: tick '+(N.length?esc(N.join(', ')):'your groups')+', then press Send.</p><textarea id="gm" rows="7" maxlength="3000" placeholder="Type your message" aria-label="Message for the groups">'+esc(draft)+'</textarea><p class="err" id="err" role="alert" hidden></p><button class="go" id="gmGo">Choose groups in WhatsApp</button></div>';if(!$('sheet').open)$('sheet').showModal()}
 function sendGroups(){draft=$('gm').value.trim();if(!draft)return err('Type your message first.');err('');var u=anyChat(draft);if(PHONE)location.href=u;else window.open(u,'_blank','noopener')}
 var joined={},reminded={};
+// Straight after a good call, offer the group link if it has not gone out yet. The call is already logged, so nothing more is asked.
+function askLink(p,k,note){var G=waGroup(p);return !p.phones[0]||!G.l||joined[k]||/WhatsApp invite sent/.test(note+(p.last?p.last.note:''))?'':'<a id="lateLink" data-k="'+esc(k)+'" '+comLink(p,G)+'>Send group link</a>'}
+// Someone fulfilled stays fulfilled: a message to them must not lead to a new result.
+function away(){pick=cur;if(!done(byId(cur)))out=cur}
 function sentNote(k){return (joined[k]?'WhatsApp invite sent. ':'')+(reminded[k]?'Reminder sent. ':'')}
 function linkSheet(){var L=D.links||{},N=[];(D.states||[]).concat(Object.keys(L),D.people.map(function(p){return p.home})).forEach(function(n){if(n&&n!=='*'&&n!=='Other States'&&!N.some(function(x){return x.toLowerCase()===n.toLowerCase()}))N.push(n)});
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">WhatsApp group links</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div><p style="color:var(--mut);margin-bottom:4px">In WhatsApp, open the group, tap its name, then Invite to group via link, then Copy link. You do this once for everyone.</p>'+N.concat('*').map(function(n){return '<label class="gl">'+(n==='*'?'Everyone else (community link)':esc(n))+'<input data-link="'+esc(n)+'" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://chat.whatsapp.com/..." value="'+esc(L[n]||'')+'"></label>'}).join('')+'<p class="err" id="err" role="alert" hidden></p><button class="go" id="comGo">Save links</button></div>';if(!$('sheet').open)$('sheet').showModal()}
@@ -191,7 +195,7 @@ function err(m){if(m)FX.play('err');$('err').textContent=m;$('err').hidden=!m}
 function fly(then,up){var c=document.querySelector('.pc');if(!c)return then();c.style.transform='';c.style.transition='';void c.offsetWidth;c.classList.add('out');if(up)c.classList.add('up');setTimeout(then,matchMedia('(prefers-reduced-motion:reduce)').matches?0:280)}
 function save(o,d){if(busy)return;var k=sid,p=byId(k),nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled'}[o],note=$('note').value,b=document.querySelector('[data-out='+o+'] b');
 lock(true);err('');b.textContent='Saving';
-run('saveCall',{state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(o==='fulfilled')FX.fireworks('Pledge fulfilled',p.name);else FX.play(o);toast(p.name+': '+nm+' saved',r.undo)},
+run('saveCall',{state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(o==='fulfilled')FX.fireworks('Pledge fulfilled',p.name);else FX.play(o);toast(p.name+': '+nm+' saved',r.undo,false,o==='reached'||o==='fulfilled'?askLink(p,k,note):'')},
 function(m){lock(false);b.textContent=nm;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
 function setMe(n){n=n.trim();if(!n)return;callers.forEach(function(c){if(c.toLowerCase()===n.replace(/\s/g,'').toLowerCase())n=c});me=n;view='';pick=null;run('setMe',n,function(){},function(){});show()}
 // Kept on this phone. The ring/silent switch on the side of an iPhone also silences the app.
@@ -205,9 +209,10 @@ if(d.me)setMe(d.me);else if(t.id==='otherGo')setMe($('other').value);
 else if(t.id==='change'){me='';show()}
 else if(d.tab){tab=d.tab;show();$('scroll').scrollTop=0}
 else if(d.view){view=d.view;pick=null;$('find').value='';show();$('scroll').scrollTop=0}
-else if(d.ch){channel=d.ch;out=pick=cur}
-else if(d.com==='1'){joined[cur]=1;channel='WhatsApp';out=pick=cur}
-else if(d.rem){reminded[cur]=1;channel='WhatsApp';out=pick=cur}
+else if(d.ch){channel=d.ch;away()}
+else if(t.id==='lateLink'){joined[d.k]=1;setTimeout(function(){$('toast').hidden=true},0)}
+else if(d.com==='1'){joined[cur]=1;channel='WhatsApp';away()}
+else if(d.rem){reminded[cur]=1;channel='WhatsApp';away()}
 else if(d.com||t.id==='setCom')linkSheet();
 else if(t.id==='waGo')waSheet();
 else if(t.id==='toGroups')groupSheet();
