@@ -53,7 +53,7 @@ if(t<5&&box.isConnected)requestAnimationFrame(step)})(t0)}
 // One listener gives every button its sound. Swipes and saves play their own.
 ['pointerup','touchend'].forEach(function(e){document.addEventListener(e,wake,{passive:true})});
 document.addEventListener('click',function(e){var t=e.target.closest('button,a');if(!t||t.disabled)return;var d=t.dataset,i=t.id;if(i==='skip'||i==='snd')return;
-play(d.tab||d.view||d.via?'tab':/^(openLog|waGo|toGroups|change|setCom)$/.test(i)||d.pick||d.out==='callback'?'open':i==='shX'||i==='undo'?'close':'tap')},true);
+play(d.tab||d.view||d.via?'tab':/^(openLog|waGo|txGo|toGroups|change|setCom)$/.test(i)||d.pick||d.out==='callback'?'open':i==='shX'||i==='undo'?'close':'tap')},true);
 return {play:play,fireworks:fireworks,mute:function(m){muted=m;if(!m)wake()},names:Object.keys(S),
 render:function(k,secs){var O=window.OfflineAudioContext,c=new O(2,44100*secs,44100);S[k](wire(c),.02);return c.startRendering()}}
 })();

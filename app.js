@@ -67,12 +67,14 @@ $('card').innerHTML=(td?'<p class="warn">'+ic('alert')+'<span>Already contacted 
 '<div class="deck '+(q>1?'n2 ':'')+(q>2?'n3':'')+'"><article class="pc glass'+(was&&was!==cur?' in':'')+'"><span class="tag sk">Skip</span><span class="tag lg">Log it</span><h2>'+esc(p.name)+'</h2><div class="st">'+esc(p.state)+'</div>'+
 p.pledges.map(function(x){var w=x.what||'No commitment written';return '<p class="vow'+(w.length>150?' l':w.length>70?' m':'')+'">'+esc(w)+'</p><span class="due'+(checkIn(p)||late(x.day)&&!done(p)&&!fresh1(p)?' late':'')+'">'+(checkIn(p)?ic('cal')+'Fulfilled '+nice(p.last.day)+'. Check in':done(p)?ic('done')+(closed(p)?'Completed. No more follow-up':'Fulfilled'+(p.last&&p.last.due?'. Check in on '+nice(p.last.due):'')):ic('cal')+(late(x.day)&&fresh1(p)?'Pledged for '+nice(x.day):due(x.day)))+'</span>'}).join('')+'</article></div>'+
 '<div class="row"><div class="hist">'+lastLine(p)+(p.last&&p.last.note?'<br><q>'+esc(p.last.note)+'</q>':'')+(p.notes?'<br>Register note: '+esc(p.notes):'')+'</div><button class="skip" id="skip">Skip'+ic('next')+'</button></div>'+
-p.phones.slice(1).map(function(x){return '<div class="more"><a data-ch="Call" href="tel:'+x+'">Call '+sp(x)+'</a><a data-ch="WhatsApp" '+wa(x)+'>WhatsApp</a></div>'}).join('');
-$('dock').innerHTML=(t?'<button id="waGo">'+ic('wa')+'WhatsApp</button><a class="call" data-ch="Call" href="tel:'+t+'">'+ic('phone')+'<span>Call<small>'+sp(t)+'</small></span></a>':'<p class="warn" style="grid-column:1/3;margin:0;align-items:center">'+ic('alert')+'<span>No working phone number in the register.</span></p>')+
+p.phones.slice(1).map(function(x){return '<div class="more"><a data-ch="Call" href="tel:'+x+'">Call '+sp(x)+'</a><a data-ch="WhatsApp" '+wa(x)+'>WhatsApp</a><a data-ch="Text" '+sms(x)+'>Text</a></div>'}).join('');
+$('dock').innerHTML=(t?'<button id="waGo">'+ic('wa')+'WhatsApp</button><a class="call" data-ch="Call" href="tel:'+t+'">'+ic('phone')+'<span>Call<small>'+sp(t)+'</small></span></a><button id="txGo">'+ic('sms')+'Text</button>':'<p class="warn" style="grid-column:1/4;margin:0;align-items:center">'+ic('alert')+'<span>No working phone number in the register.</span></p>')+
 '<button id="openLog">'+ic('log')+'Log</button>'}
 // On a phone this opens the WhatsApp app itself. The wa.me address stops at a web page first, so only computers use it.
 var PHONE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 function wa(n,m){var q=m?'text='+encodeURIComponent(m):'';n='234'+n.slice(1);return PHONE?'href="'+esc('whatsapp://send?phone='+n+(q?'&'+q:''))+'"':'target="_blank" rel="noopener" href="'+esc('https://wa.me/'+n+(q?'?'+q:''))+'"'}
+// An ordinary text message, for people who are not on WhatsApp. It opens the phone's own Messages app. Curly quotes and long dashes would make the text cost more, so they go out plain.
+function sms(n,m){m=(m||'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/\u00a0/g,' ');return 'href="'+esc('sms:+234'+n.slice(1)+(m?(/Android/i.test(navigator.userAgent)?'?':'?&')+'body='+encodeURIComponent(m):''))+'"'}
 function sp(t){return t.replace(/(\d{4})(\d{3})(\d{4})/,'$1 $2 $3')}
 function row(p){var d=first(p),g=group(p),n=d?days(D.today,d):0,l=p.last,r=p.last&&p.last.day===D.today?[done(p)?'ok':'',esc(p.last.status==='Contacted'?'Reached':closed(p)?'Completed':p.last.status)+(p.last.at?'<br>'+new Date(p.last.at).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Africa/Lagos'}):'')]:checkIn(p)?['late','Check in']:closed(p)?['ok','Completed']:done(p)?['ok','Fulfilled'+(p.last&&p.last.due?'<br>check in '+fmt(p.last.due,{day:'numeric',month:'short'}):'')]:g===9&&l&&l.status==='Call back'&&l.due?['','Call back<br>'+fmt(l.due,{day:'numeric',month:'short'})]:g===9?['',esc(l.status==='No answer'?'No answer':'Contacted')+'<br>'+ago(l.day)]:!d?['','No date']:n>0&&fresh1(p)?['','First call']:n>0?['late',plural(n,'day')+'<br>overdue']:n===0?['late','Today']:['',fmt(d,d.slice(0,4)===D.today.slice(0,4)?{day:'numeric',month:'short'}:{month:'short',year:'numeric'})];
 return '<li><button data-pick="'+esc(id(p))+'"><b>'+esc(p.name)+'</b><span class="v">'+(p.last&&p.last.day===D.today&&p.phones[0]?sp(p.phones[0])+', '+esc(p.state):esc(p.state)+': '+esc(p.pledges[0].what||'no commitment written'))+'</span><span class="r '+r[0]+'">'+r[1]+'</span></button></li>'}
@@ -169,7 +171,7 @@ crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']).then(function(k){
 function hello(p){var w=p.name.split(' ');return w.length>1&&/^(pst|pastor|rev|reverend|evang|evangelist|apostle|prophet|bishop|deacon|deaconess|elder|mr|mrs|miss|ms|dr|engr|barr|bro|brother|sis|sister|min|minister)\.?$/i.test(w[0])?p.name:w[0]}
 // Each state has its own group link. Anyone without one gets the community link.
 function waGroup(p){var L=D.links||{},n=p.home||(p.state==='Other States'?'':p.state),k=Object.keys(L).filter(function(x){return n&&x.toLowerCase()===n.toLowerCase()})[0];return k?{n:k,l:L[k]}:L['*']?{n:'',l:L['*']}:{n:n,l:''}}
-function comLink(p,G){return wa(p.phones[0],'Hello '+hello(p)+', this is '+me+' from The Pledge. Here is the link to our '+(G.n?G.n+' WhatsApp group':'WhatsApp community')+': '+G.l+'\n\nTap it, then tap Join.')}
+function comLink(p,G,go){return (go||wa)(p.phones[0],'Hello '+hello(p)+', this is '+me+' from The Pledge. Here is the link to our '+(G.n?G.n+' WhatsApp group':'WhatsApp community')+': '+G.l+'\n\nTap it, then tap Join.')}
 // The reminder is typed into their chat. The caller reads it, changes it if need be, and presses Send.
 function when(d){return fmt(d,d.slice(0,4)===D.today.slice(0,4)?{day:'numeric',month:'long'}:{day:'numeric',month:'long',year:'numeric'})}
 function remText(p){var L=p.pledges.filter(function(x){return x.what}).map(function(x){return {w:x.what.replace(/\s+/g,' ').replace(/[\s.,;]+$/,''),d:x.day}}),a=L[0],t='Hello '+hello(p)+', this is '+me+' from The Pledge. ';
@@ -182,12 +184,12 @@ var j=/^to\s/i.test(a.w)&&!/\b(i|i'm|my|me|mine|myself|we|our|us)\b/i.test(a.w)&
 t+=j?'You made a commitment to '+a.w.slice(3).trim():'You made this commitment: "'+a.w+'"';
 return t+(!a.d?'. When do you hope to finish it?':(j?', and your':'. Your')+' date '+(n>0?'was '+when(a.d):n===0?'is today, '+when(a.d):'is '+when(a.d))+'. How far have you gone with it?')}
 function checkText(p){return 'Hello '+hello(p)+', this is '+me+' from The Pledge. You told us that you fulfilled your pledge, and we thank God for that. Are you still going? And what is your next pledge?'}
-// Everything that goes through WhatsApp sits behind the one WhatsApp button.
-function waSheet(){var p=byId(cur);if(!p||!p.phones[0])return;var G=waGroup(p),g=G.n?esc(G.n)+' group':'community';function row(a,i,h,t){return a+' class="opt">'+ic(i)+'<span><b>'+h+'</b><small>'+t+'</small></span>'}
-$('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">WhatsApp '+esc(p.name)+'</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
-(checkIn(p)?row('<a data-rem="1" '+wa(p.phones[0],checkText(p)),'cal','Send a check-in',esc(checkText(p)))+'</a>':done(p)?'':row('<a data-rem="1" '+wa(p.phones[0],remText(p)),'cal','Send a reminder',esc(remText(p)))+'</a>')+
-(G.l?row('<a data-com="1" '+comLink(p,G),'users','Send the '+g+' link','They tap it, then tap Join')+'</a>':row('<button data-com="0"','users','Send the '+g+' link','No link saved yet. Tap to add it')+'</button>')+
-row('<a data-ch="WhatsApp" '+wa(p.phones[0]),'wa','Just open the chat','Write your own message')+'</a></div>';if(!$('sheet').open)$('sheet').showModal()}
+// The WhatsApp button and the small Text button open the same choices, one for each app.
+function msgSheet(tx){var p=byId(cur);if(!p||!p.phones[0])return;var go=tx?sms:wa,by=' data-by="'+(tx?'Text':'WhatsApp')+'" ',G=waGroup(p),g=(G.n?esc(G.n)+' ':'')+(tx?'WhatsApp ':'')+(G.n?'group':'community');function row(a,i,h,t){return a+' class="opt">'+ic(i)+'<span><b>'+h+'</b><small>'+t+'</small></span>'}
+$('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">'+(tx?'Text ':'WhatsApp ')+esc(p.name)+'</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
+(checkIn(p)?row('<a data-rem="1"'+by+go(p.phones[0],checkText(p)),'cal','Send a check-in',esc(checkText(p)))+'</a>':done(p)?'':row('<a data-rem="1"'+by+go(p.phones[0],remText(p)),'cal','Send a reminder',esc(remText(p)))+'</a>')+
+(G.l?row('<a data-com="1"'+by+comLink(p,G,go),'users','Send the '+g+' link','They tap it, then tap Join')+'</a>':row('<button data-com="0"','users','Send the '+g+' link','No link saved yet. Tap to add it')+'</button>')+
+row('<a data-ch="'+(tx?'Text':'WhatsApp')+'" '+go(p.phones[0]),tx?'sms':'wa',tx?'Just open Messages':'Just open the chat','Write your own message')+'</a></div>';if(!$('sheet').open)$('sheet').showModal()}
 // One message for the groups. WhatsApp itself asks which chats it should go to.
 var draft='';
 function anyChat(m){var q='send?text='+encodeURIComponent(m);return PHONE?'whatsapp://'+q:'https://api.whatsapp.com/'+q}
@@ -205,7 +207,7 @@ $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">WhatsApp gro
 function saveLink(){var end=wait($('comGo'),'Saving'),v={};err('');document.querySelectorAll('[data-link]').forEach(function(i){v[i.dataset.link]=i.value.trim()});run('setLink',v,function(l){end();D.links=l;$('sheet').close();show();FX.play('ok');toast('Group links saved')},function(m){end();err(m+'.')})}
 function sheet(){var p=byId(cur);if(!p||$('sheet').open)return;sid=cur;pick=cur;rid=Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');var f=p.name.split(' ')[0];
 $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it go with '+esc(p.name)+'?</h2><button class="x" id="shX" aria-label="Close">'+ic('cross')+'</button></div>'+
-'<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button></div>'+
+'<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button><button data-via="Text">Text</button></div>'+
 '<textarea id="note" rows="2" maxlength="1000" placeholder="Add a note (optional)" aria-label="Note, optional">'+sentNote(cur)+'</textarea>'+
 '<div class="tiles">'+(done(p)?[closed(p)?['checked','done','New pledge','They made another one']:['checked','done','Still going','Add their next pledge'],['stopped','miss','They stopped','Back on the list'],['notyet','miss','No answer','Try again tomorrow'],['callback','cal','Call back','Choose the day']]:[['reached','spoke','Reached','You spoke. Not done yet'],['noanswer','miss','No answer','Back on the list tomorrow'],['callback','cal','Call back','Choose the day'],['fulfilled','done','Fulfilled','The pledge is done']]).map(function(o){return '<button class="tile" data-out="'+o[0]+'">'+ic(o[1])+'<div><b>'+o[2]+'</b><span>'+o[3]+'</span></div></button>'}).join('')+'</div>'+
 '<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><div id="st2" hidden></div><p class="err" id="err" role="alert" hidden></p></div>';
@@ -219,10 +221,11 @@ function askStory(){step('<h3>What is their testimony?</h3><textarea id="story" 
 function askNext(){step('<h3>What is their next pledge?</h3><textarea id="nx" rows="2" maxlength="500" placeholder="Leave it blank if they have none" aria-label="Their next pledge"></textarea><div class="pick"><label>By when<input type="date" id="nxd" min="'+D.today+'"></label></div><button class="go" id="nxGo">Save</button>')}
 function pickOut(o){var p=byId(sid);
 if(o==='reached'||o==='stopped')askDate(p);else if(o==='fulfilled')habit(p)?askHabit():askStory();else if(o==='checked')askNext();else if(o==='notyet'){$('note').value=('No answer. '+$('note').value).trim();save('later',plus(1))}else save(o)}
-function via(c){channel=c;var s=document.querySelector('.sh .seg');if(s){s.style.setProperty('--n',2);s.style.setProperty('--i',c==='Call'?0:1)}document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
+function via(c){channel=c;var s=document.querySelector('.sh .seg');if(s){s.style.setProperty('--n',3);s.style.setProperty('--i',['Call','WhatsApp','Text'].indexOf(c))}document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
 function err(m){if(m)FX.play('err');$('err').textContent=m;$('err').hidden=!m}
 function fly(then,up){var c=document.querySelector('.pc');if(!c)return then();c.style.transform='';c.style.transition='';void c.offsetWidth;c.classList.add('out');if(up)c.classList.add('up');setTimeout(then,matchMedia('(prefers-reduced-motion:reduce)').matches?0:280)}
-function save(o,d,more){if(busy)return;var k=sid,p=byId(k),was=done(p);if(was&&o==='callback')o='later';var won=o==='fulfilled'||o==='checked'&&!was,nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled',checked:won?'Completed':'Check-in',later:'Check in again'}[o],note=$('note').value,b=document.querySelector('#st2:not([hidden]) .go,#st2:not([hidden]) h3')||document.querySelector('[data-out='+(o==='later'?'callback':o)+'] b'),bt=b.textContent,q={state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid};for(var i in more||{})q[i]=more[i];
+// The register's log only knows Call and WhatsApp, so a text message is also written into the note.
+function save(o,d,more){if(busy)return;var k=sid,p=byId(k),was=done(p);if(was&&o==='callback')o='later';var won=o==='fulfilled'||o==='checked'&&!was,nm={reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled',checked:won?'Completed':'Check-in',later:'Check in again'}[o],note=(channel==='Text'?'By text message. ':'')+$('note').value,b=document.querySelector('#st2:not([hidden]) .go,#st2:not([hidden]) h3')||document.querySelector('[data-out='+(o==='later'?'callback':o)+'] b'),bt=b.textContent,q={state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid};for(var i in more||{})q[i]=more[i];
 lock(true);err('');b.textContent='Saving';
 run('saveCall',q,function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(won)FX.fireworks('Pledge fulfilled',p.name);else FX.play(o==='checked'?'reached':o==='later'?'callback':o);toast(p.name+': '+nm+' saved',r.undo,false,o==='reached'||won?askLink(p,k,note):'')},
 function(m){lock(false);b.textContent=bt;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
@@ -232,7 +235,7 @@ function sound(){var off=keep('s')==='off';FX.mute(off);$('snd').textContent=off
 function skip(){FX.play('left');skipped[cur]=1;fly(function(){pick=null;show();$('scroll').scrollTop=0})}
 document.addEventListener('click',function(e){
 var t=e.target.closest('button,a');if(!t){if(e.target===$('sheet')&&!busy)$('sheet').close();return}var d=t.dataset;
-// Shut the WhatsApp choices as WhatsApp opens, so the result sheet can show on the way back.
+// Shut the choices as WhatsApp or Messages opens, so the result sheet can show on the way back.
 if(t.classList.contains('opt')&&t.href)setTimeout(function(){$('sheet').close()},0);
 if(d.me)setMe(d.me);else if(t.id==='otherGo')setMe($('other').value);
 else if(t.id==='change'){me='';show()}
@@ -240,10 +243,10 @@ else if(d.tab){tab=d.tab;show();$('scroll').scrollTop=0}
 else if(d.view){view=d.view;pick=null;$('find').value='';show();$('scroll').scrollTop=0}
 else if(d.ch){channel=d.ch;away()}
 else if(t.id==='lateLink'){joined[d.k]=1;setTimeout(function(){$('toast').hidden=true},0)}
-else if(d.com==='1'){joined[cur]=1;channel='WhatsApp';away()}
-else if(d.rem){reminded[cur]=1;channel='WhatsApp';away()}
+else if(d.com==='1'){joined[cur]=1;channel=d.by;away()}
+else if(d.rem){reminded[cur]=1;channel=d.by;away()}
 else if(d.com||t.id==='setCom')linkSheet();
-else if(t.id==='waGo')waSheet();
+else if(t.id==='waGo'||t.id==='txGo')msgSheet(t.id==='txGo');
 else if(t.id==='toGroups')groupSheet();
 else if(t.id==='gmGo')sendGroups();
 else if(t.id==='comGo')saveLink();
