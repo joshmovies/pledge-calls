@@ -20,11 +20,11 @@ function checkIn(p){var l=p.last;return !!(l&&l.status==='Fulfilled'&&l.next==='
 // Completed: fulfilled, with no check-in to come. They stay in the records and nobody is asked to call them.
 function closed(p){return done(p)&&!!p.last&&p.last.next!=='Check in'}
 // Pledges were taken months before the calls began, so nobody is late until someone has spoken to them.
-function fresh1(p){return !p.last||p.last.status==='No answer'}
+function fresh1(p){return !p.last||p.last.status==='No answer'||p.last.status==='Messaged'}
 function habit(p){return p.pledges.some(function(x){return /^Habit/.test(x.type||'')})}
-// Someone was messaged and has not replied. The register has no status for it, so it is saved as No answer with these words in the note.
+// Someone was messaged and has not replied. The few saved before script Version 6 are No answer with these words in the note.
 var SENT='Messaged, no reply yet.',WAITD=3;
-function waiting(p){var l=p.last;return !!l&&!done(p)&&l.status==='No answer'&&l.note.indexOf(SENT)>=0}
+function waiting(p){var l=p.last;return !!l&&!done(p)&&(l.status==='Messaged'||l.status==='No answer'&&l.note.indexOf(SENT)>=0)}
 // Lower number is called sooner. 9 means not due for a call now.
 function group(p){
 if(done(p))return checkIn(p)?1:9;var l=p.last,n=l?days(D.today,l.day):999;
@@ -229,10 +229,9 @@ if(o==='reached'||o==='stopped')askDate(p);else if(o==='fulfilled')habit(p)?askH
 function via(c){channel=c;var s=document.querySelector('.sh .seg');if(s){s.style.setProperty('--n',3);s.style.setProperty('--i',['Call','WhatsApp','Text'].indexOf(c))}document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
 function err(m){if(m)FX.play('err');$('err').textContent=m;$('err').hidden=!m}
 function fly(then,up){var c=document.querySelector('.pc');if(!c)return then();c.style.transform='';c.style.transition='';void c.offsetWidth;c.classList.add('out');if(up)c.classList.add('up');setTimeout(then,matchMedia('(prefers-reduced-motion:reduce)').matches?0:280)}
-// The register's log only knows Call and WhatsApp, so a text message is also written into the note.
-function save(o,d,more){if(busy)return;var k=sid,p=byId(k),was=done(p);if(was&&o==='callback')o='later';var won=o==='fulfilled'||o==='checked'&&!was,nm={messaged:'Messaged',reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled',checked:won?'Completed':'Check-in',later:'Check in again'}[o],api=o==='messaged'?'noanswer':o;if(o==='messaged'&&channel==='Call')channel='WhatsApp';var note=(channel==='Text'?'By text message. ':'')+(o==='messaged'?SENT+' ':'')+$('note').value,b=document.querySelector('#st2:not([hidden]) .go,#st2:not([hidden]) h3')||document.querySelector('[data-out='+(o==='later'?'callback':o)+'] b'),bt=b.textContent,q={state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:api,due:d||'',rid:rid};for(var i in more||{})q[i]=more[i];
+function save(o,d,more){if(busy)return;var k=sid,p=byId(k),was=done(p);if(was&&o==='callback')o='later';var won=o==='fulfilled'||o==='checked'&&!was,nm={messaged:'Messaged',reached:'Reached',noanswer:'No answer',callback:'Call back',fulfilled:'Fulfilled',checked:won?'Completed':'Check-in',later:'Check in again'}[o],note=$('note').value;if(o==='messaged'&&channel==='Call')channel='WhatsApp';var b=document.querySelector('#st2:not([hidden]) .go,#st2:not([hidden]) h3')||document.querySelector('[data-out='+(o==='later'?'callback':o)+'] b'),bt=b.textContent,q={state:p.state,name:p.name,by:me,channel:channel,note:note,outcome:o,due:d||'',rid:rid};for(var i in more||{})q[i]=more[i];
 lock(true);err('');b.textContent='Saving';
-run('saveCall',q,function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(won)FX.fireworks('Pledge fulfilled',p.name);else FX.play(o==='checked'?'reached':o==='later'?'callback':api);toast(p.name+': '+nm+' saved',r.undo,false,o==='reached'||won?askLink(p,k,note):'')},
+run('saveCall',q,function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;skipped[k]=1;show();$('scroll').scrollTop=0},true);if(won)FX.fireworks('Pledge fulfilled',p.name);else FX.play(o==='checked'?'reached':o==='later'?'callback':o==='messaged'?'noanswer':o);toast(p.name+': '+nm+' saved',r.undo,false,o==='reached'||won?askLink(p,k,note):'')},
 function(m){lock(false);b.textContent=bt;err('Not saved. '+m+'. Your note is still here, so tap again.')})}
 function setMe(n){n=n.trim();if(!n)return;callers.forEach(function(c){if(c.toLowerCase()===n.replace(/\s/g,'').toLowerCase())n=c});me=n;view='';pick=null;run('setMe',n,function(){},function(){});show()}
 // Kept on this phone. The ring/silent switch on the side of an iPhone also silences the app.
