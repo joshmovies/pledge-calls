@@ -215,15 +215,20 @@ $('sheet').innerHTML='<div class="sh"><div class="top"><h2 id="shT">How did it g
 '<div class="seg" role="group" aria-label="How you made contact"><button data-via="Call">Call</button><button data-via="WhatsApp">WhatsApp</button><button data-via="Text">Text</button></div>'+
 '<textarea id="note" rows="2" maxlength="1000" placeholder="Add a note (optional)" aria-label="Note, optional">'+sentNote(cur)+'</textarea>'+
 '<div class="tiles">'+(done(p)?[closed(p)?['checked','done','New pledge','They made another one']:['checked','done','Still going','Add their next pledge'],['stopped','miss','They stopped','Back on the list'],['notyet','miss','No answer','Try again tomorrow'],['callback','cal','Call back','Choose the day']]:[['messaged','sms','Messaged, no reply yet','Back on the list in '+WAITD+' days'],['reached','spoke','Reached','You spoke. Not done yet'],['noanswer','miss','No answer','Back on the list tomorrow'],['callback','cal','Call back','Choose the day'],['fulfilled','done','Fulfilled','The pledge is done']]).map(function(o){return '<button class="tile" data-out="'+o[0]+'">'+ic(o[1])+'<div><b>'+o[2]+'</b><span>'+o[3]+'</span></div></button>'}).join('')+'</div>'+
-'<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><div id="st2" hidden></div><p class="err" id="err" role="alert" hidden></p></div>';
+'<div id="cb" hidden><div class="days">'+[[1,'Tomorrow'],[3,'In 3 days'],[7,'Next week']].map(function(x){return '<button data-due="'+plus(x[0])+'">'+x[1]+'<small>'+fmt(plus(x[0]),{weekday:'short',day:'numeric',month:'short'})+'</small></button>'}).join('')+'</div><div class="pick"><label>Another day<input type="date" id="due" min="'+D.today+'"></label><button id="cbGo">Save</button></div></div><div id="st2" hidden></div><button class="ln rmv" id="rmAsk">'+ic('cross')+'Remove from the register</button><p class="err" id="err" role="alert" hidden></p></div>';
 via(channel);$('sheet').showModal();$('sheet').focus()}
 // Second step for some results: a new date, how long a habit has held, the testimony, or the next pledge.
 function chips(L,a){return '<div class="days">'+L.map(function(n){return '<button data-'+a+'="'+plus(n)+'">'+({14:'2 weeks',30:'1 month',90:'3 months'})[n]+'<small>'+fmt(plus(n),{day:'numeric',month:'short',year:'numeric'})+'</small></button>'}).join('')+'</div>'}
-function step(h){var s=$('st2');err('');s.innerHTML=h;s.hidden=false;document.querySelector('.tiles').hidden=true;$('cb').hidden=true;s.scrollIntoView({block:'nearest'})}
+function step(h){var s=$('st2'),q=$('rmAsk');err('');if(q)q.hidden=true;s.innerHTML=h;s.hidden=false;document.querySelector('.tiles').hidden=true;$('cb').hidden=true;s.scrollIntoView({block:'nearest'})}
 function askDate(p){var d=first(p),ahead=d&&d>D.today&&!done(p);step((ahead?'<h3>Is their date still '+nice(d)+'?</h3><button class="opt" data-nd="">'+ic('done')+'<span><b>Yes, keep the same date</b><small>Your call and note are saved</small></span></button><h3>No, they moved it to</h3>':'<h3>When will they get it done now?</h3>')+chips([14,30,90],'nd')+'<div class="pick"><label>Another day<input type="date" id="nd" min="'+D.today+'"></label><button id="ndGo">Save</button></div>'+(ahead?'':'<button class="ln" data-nd="">'+(d?'Keep the old date':'No date yet')+'</button>'))}
 function askHabit(){step('<h3>This is a habit. How long have they kept it up?</h3><button class="opt" id="hYes">'+ic('done')+'<span><b>30 days or more</b><small>It counts as fulfilled</small></span></button><button class="opt" data-due="'+plus(30)+'">'+ic('cal')+'<span><b>Less than 30 days</b><small>Saves as a call back on '+nice(plus(30))+'</small></span></button>')}
 function askStory(){step('<h3>What is their testimony?</h3><textarea id="story" rows="4" maxlength="2000" placeholder="1 or 2 lines is enough. You can leave it blank." aria-label="Their testimony">'+esc($('note').value.replace(/(WhatsApp invite|Reminder) sent\. /g,''))+'</textarea><button class="go" id="stGo">Save, check in after 30 days</button><button class="ln" id="stEnd">Save, no more follow-up</button>')}
 function askNext(){step('<h3>What is their next pledge?</h3><textarea id="nx" rows="2" maxlength="500" placeholder="Leave it blank if they have none" aria-label="Their next pledge"></textarea><div class="pick"><label>By when<input type="date" id="nxd" min="'+D.today+'"></label></div><button class="go" id="nxGo">Save</button>')}
+// Takes someone off the app and the register for good. A copy goes to the Removed tab, so Undo can put them back.
+function askRemove(){var p=byId(sid);if(!p)return;step('<h3>Remove '+esc(p.name)+' from the register?</h3><p class="rmTxt">They come off this app and off the '+esc(p.state)+' tab, with every call logged for them and any next pledge. A copy goes to the Removed tab in the register, and you can undo it straight after.</p><button class="go rmGo" id="rmGo">Yes, remove '+esc(p.name.split(' ')[0])+'</button><button class="ln" id="rmNo">No, keep them</button>')}
+function takeOff(){if(busy)return;var k=sid,p=byId(k);if(!p)return;var b=$('rmGo'),bt=b.textContent;lock(true);err('');b.textContent='Removing';
+run('removePerson',{state:p.state,name:p.name},function(r){lock(false);$('sheet').close();channel='Call';fly(function(){D=r.data;pick=null;delete skipped[k];show();$('scroll').scrollTop=0},true);FX.play('left');toast(r.undo.name+' removed from the register',r.undo)},
+function(m){lock(false);b.textContent=bt;err('Not removed. '+m+'.')})}
 function pickOut(o){var p=byId(sid);
 if(o==='reached'||o==='stopped')askDate(p);else if(o==='fulfilled')habit(p)?askHabit():askStory();else if(o==='checked')askNext();else if(o==='notyet'){$('note').value=('No answer. '+$('note').value).trim();save('later',plus(1))}else save(o)}
 function via(c){channel=c;var s=document.querySelector('.sh .seg');if(s){s.style.setProperty('--n',3);s.style.setProperty('--i',['Call','WhatsApp','Text'].indexOf(c))}document.querySelectorAll('[data-via]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.via===c)})}
@@ -257,6 +262,7 @@ else if(t.id==='comGo')saveLink();
 else if(d.via)via(d.via);
 else if(t.id==='openLog')sheet();
 else if(t.id==='shX')$('sheet').close();
+else if(t.id==='rmAsk')askRemove();else if(t.id==='rmGo')takeOff();else if(t.id==='rmNo'){$('sheet').close();sheet()}
 else if(d.out==='callback'){t.classList.add('sel');$('cb').hidden=false;$('cb').scrollIntoView({block:'nearest'})}
 else if(d.out)pickOut(d.out);else if(d.due)save('callback',d.due);
 else if(d.nd!==undefined)save('reached','',{newDay:d.nd});else if(t.id==='ndGo')$('nd').value?save('reached','',{newDay:$('nd').value}):err('Choose a day first.');
@@ -266,7 +272,7 @@ else if(t.id==='cbGo')$('due').value?save('callback',$('due').value):err('Choose
 else if(t.id==='skip')skip();
 else if(t.id==='again'){skipped={};show()}
 else if(d.pick){pick=d.pick;tab='card';show();$('scroll').scrollTop=0}
-else if(t.id==='undo'&&undo){var u=undo;toast('Undoing',null,true);run('undoCall',u,function(x){D=x;pick=u.state+'|'+u.name;delete skipped[pick];tab='card';show();$('scroll').scrollTop=0;toast('Undone')},function(m){toast(m,null,true)})}
+else if(t.id==='undo'&&undo){var u=undo;toast('Undoing',null,true);run(u.rm?'restorePerson':'undoCall',u,function(x){D=x;pick=u.state+'|'+u.name;delete skipped[pick];tab='card';show();$('scroll').scrollTop=0;toast(u.rm?u.name+' is back on the register':'Undone')},function(m){toast(m,null,true)})}
 else if(t.id==='retry'){opening();load()}
 else if(t.id==='snd'){keep('s',keep('s')?'':'off');sound();FX.play('ok')}
 else if(t.id==='signOut'){run('signOut',null,function(){},function(){});out0()}
